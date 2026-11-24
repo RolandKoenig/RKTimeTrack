@@ -6,7 +6,7 @@ FROM node:26-bookworm-slim AS node
     
 #####################################
 # Build image
-FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_VERSION} AS build
+FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_VERSION} AS publish
 ARG RESOURCE_REAPER_SESSION_ID="00000000-0000-0000-0000-000000000000"
 LABEL "org.testcontainers.resource-reaper-session"=$RESOURCE_REAPER_SESSION_ID
 
@@ -24,19 +24,12 @@ COPY "src/RolandK.TimeTrack.ExportAdapter/RolandK.TimeTrack.ExportAdapter.csproj
 COPY "src/RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter/RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter.csproj" "RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter/RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter.csproj"
 COPY "src/RolandK.TimeTrack.StaticTopicRepositoryAdapter/RolandK.TimeTrack.StaticTopicRepositoryAdapter.csproj" "RolandK.TimeTrack.StaticTopicRepositoryAdapter/RolandK.TimeTrack.StaticTopicRepositoryAdapter.csproj"
 
-RUN dotnet restore "RolandK.TimeTrack.Service/RolandK.TimeTrack.Service.csproj"
-
 # Restore all projects
 RUN dotnet restore "RolandK.TimeTrack.Service/RolandK.TimeTrack.Service.csproj"
 
-# Build the application
+# Copy all code and publish the application to /app/publish
 COPY src .
-WORKDIR "/src/RolandK.TimeTrack.Service"
-RUN dotnet build "RolandK.TimeTrack.Service.csproj" -c Release -o /app/build --no-restore
-
-# Publish the application to /app/publish
-FROM build AS publish
-RUN dotnet publish "RolandK.TimeTrack.Service.csproj" -c Release -o /app/publish /p:UseAppHost=false  --no-restore
+RUN dotnet publish "RolandK.TimeTrack.Service/RolandK.TimeTrack.Service.csproj" -c Release -o /app/publish /p:UseAppHost=false  --no-restore
 
 # Remove files, which we don't need in the runtime image
 RUN rm /app/publish/appsettings.Development.json
@@ -49,5 +42,6 @@ EXPOSE 80
 
 ## Copy application and define entrypoint
 WORKDIR /app
-COPY --from=publish --chown=app /app/publish . 
+USER app
+COPY --from=publish /app/publish . 
 ENTRYPOINT ["dotnet", "RolandK.TimeTrack.Service.dll"]
