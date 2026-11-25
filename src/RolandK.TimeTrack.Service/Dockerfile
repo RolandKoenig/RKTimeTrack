@@ -14,7 +14,7 @@ LABEL "org.testcontainers.resource-reaper-session"=$RESOURCE_REAPER_SESSION_ID
 COPY --from=node /usr/local /usr/local
 RUN node --version && npm --version
 
-# Restore first for improved cache usage
+# Copy all project files first for restoring packages
 WORKDIR /src
 COPY "global.json" "global.json"
 COPY "Directory.Build.props" "Directory.Build.props"
@@ -23,9 +23,12 @@ COPY "src/RolandK.TimeTrack.Application/RolandK.TimeTrack.Application.csproj" "R
 COPY "src/RolandK.TimeTrack.ExportAdapter/RolandK.TimeTrack.ExportAdapter.csproj" "RolandK.TimeTrack.ExportAdapter/RolandK.TimeTrack.ExportAdapter.csproj"
 COPY "src/RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter/RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter.csproj" "RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter/RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter.csproj"
 COPY "src/RolandK.TimeTrack.StaticTopicRepositoryAdapter/RolandK.TimeTrack.StaticTopicRepositoryAdapter.csproj" "RolandK.TimeTrack.StaticTopicRepositoryAdapter/RolandK.TimeTrack.StaticTopicRepositoryAdapter.csproj"
+COPY "src/RolandK.TimeTrack.Service/ClientApp/package.json" "RolandK.TimeTrack.Service/ClientApp/package.json"
+COPY "src/RolandK.TimeTrack.Service/ClientApp/package-lock.json" "RolandK.TimeTrack.Service/ClientApp/package-lock.json"
 
-# Restore all projects
+# Restore all projects (backend and frontend)
 RUN dotnet restore "RolandK.TimeTrack.Service/RolandK.TimeTrack.Service.csproj"
+RUN npm ci --prefix "RolandK.TimeTrack.Service/ClientApp"
 
 # Copy all code and publish the application to /app/publish
 COPY src .
