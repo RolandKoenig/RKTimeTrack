@@ -1,11 +1,3 @@
-Param(
-    [Parameter(Mandatory = $true)]
-    [string]$DockerHubUser,
-
-    [Parameter(Mandatory = $true)]
-    [string]$DockerHubPassword
-)
-
 $ErrorActionPreference = "Stop"
 
 # Get infos from git
@@ -25,7 +17,6 @@ echo "Sdk: $dotnetSdkVersion"
 echo ""
 
 # Docker build-and-push
-docker login -u $DockerHubUser -p $DockerHubPassword
 docker build --build-arg DOTNET_SDK_VERSION="$dotnetSdkVersion" `
              -t docker.io/rolandk87/rktimetrack:latest-$branchName `
              -t docker.io/rolandk87/rktimetrack:latest `
