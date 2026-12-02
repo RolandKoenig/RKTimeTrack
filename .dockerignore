@@ -26,3 +26,4 @@
 # Custom
 **/.gitkeep
 **/appsettings.IntegrationTests.json
+**/dist
