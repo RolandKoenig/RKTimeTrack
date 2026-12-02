@@ -5,6 +5,9 @@ $PSNativeCommandUseErrorActionPreference = $true
 $branchName = git rev-parse --abbrev-ref HEAD
 $commitSha = git rev-parse --short HEAD
 
+# Docker tags only allow [A-Za-z0-9_.-], so e.g. 'feature/xyz' becomes 'feature-xyz'
+$branchName = $branchName -replace '[^A-Za-z0-9_.-]', '-'
+
 echo "#############"
 echo "Branch: $branchName"
 echo "Commit SHA: $commitSha"
