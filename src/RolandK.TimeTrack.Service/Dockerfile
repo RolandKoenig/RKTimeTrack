@@ -30,6 +30,11 @@ COPY "src/RolandK.TimeTrack.Service/ClientApp/package-lock.json" "RolandK.TimeTr
 RUN dotnet restore "RolandK.TimeTrack.Service/RolandK.TimeTrack.Service.csproj"
 RUN npm ci --prefix "RolandK.TimeTrack.Service/ClientApp"
 
+# Generate an SBOM for the runtime npm dependencies of the frontend
+RUN mkdir -p /app/sbom \
+    && npm sbom --prefix "RolandK.TimeTrack.Service/ClientApp" --omit dev --sbom-format spdx --sbom-type application \
+       > /app/sbom/clientapp.spdx.json
+
 # Copy all code and publish the application to /app/publish
 COPY src .
 RUN dotnet publish "RolandK.TimeTrack.Service/RolandK.TimeTrack.Service.csproj" -c Release -o /app/publish /p:UseAppHost=false  --no-restore
@@ -46,5 +51,6 @@ EXPOSE 80
 ## Copy application and define entrypoint
 WORKDIR /app
 USER app
-COPY --from=publish /app/publish . 
+COPY --from=publish /app/publish .
+COPY --from=publish /app/sbom ./sbom
 ENTRYPOINT ["dotnet", "RolandK.TimeTrack.Service.dll"]
