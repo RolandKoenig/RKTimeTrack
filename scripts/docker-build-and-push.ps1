@@ -1,4 +1,5 @@
 $ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $true
 
 # Get infos from git
 $branchName = git rev-parse --abbrev-ref HEAD

@@ -1,3 +1,6 @@
+$ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $true
+
 # Get infos from git
 $commitSha = git rev-parse --short HEAD
 

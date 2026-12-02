@@ -1,3 +1,6 @@
+$ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $true
+
 # Common cleanup
 dotnet clean "../RolandK.TimeTrack.slnx"
 

@@ -1,4 +1,7 @@
 $ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $true
+
+$dotnetSdkVersion = (Get-Content ../global.json -Raw | ConvertFrom-Json).sdk.version
 
 ##### Publish the application to ../publish directory first
 # Clean publish directory
@@ -14,7 +17,12 @@ dotnet build -c Release "../src/RolandK.TimeTrack.Service/RolandK.TimeTrack.Serv
 dotnet publish -c Release -o "../publish" "../src/RolandK.TimeTrack.Service/RolandK.TimeTrack.Service.csproj"
 
 ##### Build docker image
-docker build -f ../src/RolandK.TimeTrack.Service/Dockerfile -t rk-time-track-service ../
+docker buildx build `
+  --load `
+  --build-arg DOTNET_SDK_VERSION="$dotnetSdkVersion" `
+  -f ../src/RolandK.TimeTrack.Service/Dockerfile `
+  -t rk-time-track-service `
+  ../
 
 ##### Generate sbom
 sbom-tool generate `
