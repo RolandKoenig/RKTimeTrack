@@ -8,7 +8,7 @@ Show the topics on the Topics page (`/topics`) in a fixed default order instead 
 ## Decisions
 - **Sort only for the Topics page, in the frontend.** The issue is about that page only. The topic store (`topic-store.ts`) also feeds the category and name dropdowns in `time-tracking-store.ts`, so the store and the API keep their current order. This leaves the day-entry editing views and their UI tests unchanged.
 - **No API change.** `swagger.yaml` and `time-track-client.generated.ts` stay as they are.
-- **Parse project names instead of comparing them as strings.** A name matching `^(\d{4})-(\d+)$` is split into year and number and compared numerically. That way `2026-004` and `2026-0005` still sort correctly even if the number of digits differs (the issue itself has `2026-004`).
+- **Parse project names instead of comparing them as strings.** A name starting with `yyyy-nnnn` (regex `^(\d{4})-(\d+)(?!\d)`, so a trailing description like `2026-0005 Test project` is allowed) is split into year and number and compared numerically. That way `2026-004` and `2026-0005` still sort correctly even if the number of digits differs (the issue itself has `2026-004`).
 - **Projects whose name does not match the pattern** stay inside the "Projekte" block, after the matching projects, in alphabetical order.
 - **String comparison** uses `localeCompare` with `sensitivity: 'base'`, so case doesn't matter and German umlauts sort as expected.
 - **Column sorting in the DataTable is turned off.** The `sortable` attribute is removed from the Category and Name columns, so the order described above is the only order on the page.
