@@ -53,6 +53,7 @@ Each project registers its services through its own `ServiceCollectionExtensions
  - `*.FileBasedTimeTrackingRepositoryAdapter.Tests`, `*.ExportAdapter.Tests`, `*.StaticTopicRepositoryAdapterTests` – adapter tests
  - `*.Service.Tests` – `IntegrationTests/` (API tests via WebApplicationFactory) and `UiTests/` (Playwright end-to-end tests)
  - `*.Service.ContainerTests` – tests against the built Docker image (Testcontainers)
+ - Tests on the UI level (Playwright end-to-end tests) are prefered. Use IntegrationTests or UnitTests only if not possible or hard to test it on the UI level 
 
 ### Build & Test
  - `dotnet build RolandK.TimeTrack.slnx`

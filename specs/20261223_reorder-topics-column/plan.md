@@ -39,7 +39,7 @@ Add `src/RolandK.TimeTrack.Service.Tests/UiTests/TopicOverviewPageTests.cs`, fol
   - The other topics follow, sorted by category, then by name.
 - Click the Category header and check that the order of the rows stays the same.
 
-### 3. Test data (optional)
+### 3. Test data
 Add a few `Projekte` entries in unsorted order (e.g. `2025-0003`, `2026-0001`, `2026-0005`) to `testdata/masterdata/topics.json`, so the sorting can be checked by hand during local development.
 
 ### 4. Verify
@@ -50,6 +50,3 @@ Add a few `Projekte` entries in unsorted order (e.g. `2025-0003`, `2026-0001`, `
 ## Out of scope
 - Changing the order in the category and name dropdowns of the day-entry editing views.
 - Making the "Projekte" category name configurable.
-
-## Note
-The branch is named `feature/20261223_reorder-topics-colum` (no "n" at the end), but the spec folder is `specs/20261223_reorder-topics-column`. This plan is in the existing spec folder.
