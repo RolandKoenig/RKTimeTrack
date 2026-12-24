@@ -1,7 +1,49 @@
 ﻿<script setup lang="ts">
+  import {computed} from "vue";
   import {useTopicStore} from "@/stores/topic-store";
+  import type {TimeTrackingTopic} from "@/services/time-track-client.generated";
+
+  const PROJECT_CATEGORY = "Projekte";
+  const PROJECT_NAME_PATTERN = /^(\d{4})-(\d+)(?!\d)/;
 
   const topicStore = useTopicStore();
+
+  function compareText(a: string | undefined, b: string | undefined): number {
+    return (a ?? "").localeCompare(b ?? "", undefined, {sensitivity: 'base'});
+  }
+
+  function parseProjectName(name: string | undefined): { year: number, number: number } | null {
+    const match = PROJECT_NAME_PATTERN.exec(name ?? "");
+    if (!match) { return null; }
+    return { year: Number(match[1]), number: Number(match[2]) };
+  }
+
+  function compareProjects(a: TimeTrackingTopic, b: TimeTrackingTopic): number {
+    const projectA = parseProjectName(a.name);
+    const projectB = parseProjectName(b.name);
+    if (projectA && projectB) {
+      if (projectA.year !== projectB.year) { return projectB.year - projectA.year; }
+      if (projectA.number !== projectB.number) { return projectB.number - projectA.number; }
+      return compareText(a.name, b.name);
+    }
+    if (projectA) { return -1; }
+    if (projectB) { return 1; }
+    return compareText(a.name, b.name);
+  }
+
+  function compareTopics(a: TimeTrackingTopic, b: TimeTrackingTopic): number {
+    const isProjectA = a.category === PROJECT_CATEGORY;
+    const isProjectB = b.category === PROJECT_CATEGORY;
+    if (isProjectA && isProjectB) { return compareProjects(a, b); }
+    if (isProjectA) { return -1; }
+    if (isProjectB) { return 1; }
+
+    const categoryResult = compareText(a.category, b.category);
+    if (categoryResult !== 0) { return categoryResult; }
+    return compareText(a.name, b.name);
+  }
+
+  const sortedTopics = computed(() => [...topicStore.topics].sort(compareTopics));
 </script>
 
 <template>
@@ -11,18 +53,16 @@
     </div>
     <div class="row">
       <DataTable v-if="topicStore.topics"
-                 :value="topicStore.topics"
+                 :value="sortedTopics"
                  :size="'small'"
                  selectionMode="single"
                  editMode="cell">
         <Column field="category"
                 header="Category"
-                style="width: 30%"
-                sortable/>
+                style="width: 30%"/>
         <Column field="name"
                 header="Name"
-                style="width: 30%"
-                sortable/>
+                style="width: 30%"/>
         <Column field="canBeInvoiced"
                 header="Can be invoiced?"
                 style="width: 10%"/>

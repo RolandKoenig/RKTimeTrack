@@ -60,5 +60,21 @@
     "name": "Name6 (With Budget)",
     "canBeInvoiced": true,
     "budget": 30
+  },
+  {
+    "category": "Projekte",
+    "name": "2025-0003 Test project",
+    "budget": null
+  },
+  {
+    "category": "Projekte",
+    "name": "2026-0001 Test project",
+    "budget": null
+  },
+  {
+    "category": "Projekte",
+    "name": "2026-0005 Test project",
+    "canBeInvoiced": true,
+    "budget": null
   }
 ]

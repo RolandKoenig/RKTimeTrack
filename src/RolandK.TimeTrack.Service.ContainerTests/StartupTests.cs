@@ -8,6 +8,12 @@ public class StartupTests(TestEnvironmentFixture fixture, ITestOutputHelper outp
     private static readonly HttpClient HttpClient = new();
 
     [Fact]
+    public void Dummy()
+    {
+        // Ensure that dotnet test finds any test, event if 'NeedsDocker' category is ignored
+    }
+    
+    [Fact]
     [Trait("Category", "NeedsDocker")]
     public async Task Start_application_container_and_serve_index_page()
     {
