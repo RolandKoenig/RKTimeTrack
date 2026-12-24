@@ -11,44 +11,38 @@ Show the topics on the Topics page (`/topics`) in a fixed default order instead 
 - **Parse project names instead of comparing them as strings.** A name matching `^(\d{4})-(\d+)$` is split into year and number and compared numerically. That way `2026-004` and `2026-0005` still sort correctly even if the number of digits differs (the issue itself has `2026-004`).
 - **Projects whose name does not match the pattern** stay inside the "Projekte" block, after the matching projects, in alphabetical order.
 - **String comparison** uses `localeCompare` with `sensitivity: 'base'`, so case doesn't matter and German umlauts sort as expected.
-- **The column sorting in the DataTable stays.** The `sortable` columns on Category and Name keep working. The new order is only the initial order, when the user hasn't clicked a column header.
+- **Column sorting in the DataTable is turned off.** The `sortable` attribute is removed from the Category and Name columns, so the order described above is the only order on the page.
 
 ## Steps
 
-### 1. Sort function (frontend util)
-Create `src/RolandK.TimeTrack.Service/ClientApp/src/util/topic-sort-util.ts`:
-- `export const PROJECT_CATEGORY = "Projekte";`
-- `export function compareTopicsForOverview(a: TimeTrackingTopic, b: TimeTrackingTopic): number`
-  - The "Projekte" category comes before every other category.
-  - Both are projects: compare by parsed year descending, then by number descending. A matching name comes before a non-matching one, and non-matching names are compared alphabetically.
-  - Neither is a project: compare by category, then by name, both ascending.
-- `export function sortTopicsForOverview(topics: readonly TimeTrackingTopic[]): TimeTrackingTopic[]`: returns a sorted copy and never changes the store's array.
-
-### 2. Use it in the Topics page
-In `src/RolandK.TimeTrack.Service/ClientApp/src/views/TopicOverviewPage.vue`:
-- Add `const sortedTopics = computed(() => sortTopicsForOverview(topicStore.topics));`
+### 1. Sorting in the Topics page
+All changes go into `src/RolandK.TimeTrack.Service/ClientApp/src/views/TopicOverviewPage.vue`, because the sorting is only used there. No new util file.
+- In `<script setup>`, add:
+  - `const PROJECT_CATEGORY = "Projekte";`
+  - `function compareTopics(a: TimeTrackingTopic, b: TimeTrackingTopic): number`
+    - The "Projekte" category comes before every other category.
+    - Both are projects: compare by parsed year descending, then by number descending. A matching name comes before a non-matching one, and non-matching names are compared alphabetically.
+    - Neither is a project: compare by category, then by name, both ascending.
+  - `const sortedTopics = computed(() => [...topicStore.topics].sort(compareTopics));`. This sorts a copy and never changes the store's array.
 - Bind `:value="sortedTopics"` on the `DataTable` in place of `topicStore.topics`.
+- Remove the `sortable` attribute from the `category` and `name` columns, so clicking a header no longer sorts the table.
 
-### 3. Frontend unit tests (Vitest)
-Create `src/RolandK.TimeTrack.Service/ClientApp/src/util/__tests__/topic-sort-util.spec.ts`. These are the first Vitest tests in the repo, so check that `npm run test:unit -- --run` finds and runs them. The test cases:
-- Projects come before all other categories, whatever order the input has.
-- Projects are sorted newest first: same year with a higher number first, newer year first (`2026-0001` before `2025-0099`).
-- Numbers with different digit counts sort numerically (`2026-0005` before `2026-004`).
-- Project names that don't match the pattern go after the matching ones.
-- Other topics are sorted by category, then by name, ignoring case.
-- The input array is not changed.
-- An empty list returns an empty list.
-
-### 4. UI test (Playwright, optional but recommended)
+### 2. UI test (Playwright)
+The sort function is not exported from the page, so a Playwright test covers it instead of a Vitest unit test.
 Add `src/RolandK.TimeTrack.Service.Tests/UiTests/TopicOverviewPageTests.cs`, following the pattern of `TimeTrackingPageTests.cs`:
-- Mock `TopicRepositoryMock.GetAllTopicsAsync` to return a mixed, unsorted list (a few `Projekte` entries and other categories).
-- Open `/topics` and check the order of the Category and Name cells in the table rows.
+- Mock `TopicRepositoryMock.GetAllTopicsAsync` to return a mixed, unsorted list:
+  - `Projekte` entries from several years, e.g. `2025-0003`, `2026-0001`, `2026-0005`, `2026-004`
+  - a `Projekte` entry whose name doesn't match the pattern
+  - other categories and names in mixed order and case
+- Open `/topics` and check the order of the Category and Name cells in the table rows:
+  - Projects come first, newest first (`2026-0005`, `2026-004`, `2026-0001`, `2025-0003`), then the non-matching project.
+  - The other topics follow, sorted by category, then by name.
+- Click the Category header and check that the order of the rows stays the same.
 
-### 5. Test data (optional)
+### 3. Test data (optional)
 Add a few `Projekte` entries in unsorted order (e.g. `2025-0003`, `2026-0001`, `2026-0005`) to `testdata/masterdata/topics.json`, so the sorting can be checked by hand during local development.
 
-### 6. Verify
-- `npm run test:unit -- --run` (in `ClientApp`)
+### 4. Verify
 - `npm run build` (in `ClientApp`, for the type check)
 - `dotnet build RolandK.TimeTrack.slnx`
 - `dotnet test RolandK.TimeTrack.slnx --filter-not-trait "Category=NeedsDocker"`
