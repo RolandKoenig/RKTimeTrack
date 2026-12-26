@@ -45,9 +45,15 @@
 
 </template>
 
-<style scoped>
+<style>
 .menu-link-active {
-  box-shadow: inset 0 -3px 0 currentColor;
-  font-weight: 700;
+  background-color: #dbeafe;
+  color: #1e3a5f;
+  border-radius: 6px;
+}
+
+.p-color-mode-dark .menu-link-active {
+  background-color: #164e63;
+  color: #fff;
 }
 </style>

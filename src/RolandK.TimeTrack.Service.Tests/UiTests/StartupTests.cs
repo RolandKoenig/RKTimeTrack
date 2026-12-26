@@ -52,13 +52,24 @@ public class StartupTests
 
         await timeTracking.ClickAsync();
         await AssertActiveLinkAsync(session, timeTracking, topics);
+
+        var lightBackground = await timeTracking.EvaluateAsync<string>("element => getComputedStyle(element).backgroundColor");
+        await session.Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Dark });
+        await session.Expect(session.Page.Locator("html")).ToHaveClassAsync("p-color-mode-dark");
+        await AssertActiveLinkAsync(session, timeTracking, topics);
+        Assert.NotEqual(lightBackground, await timeTracking.EvaluateAsync<string>("element => getComputedStyle(element).backgroundColor"));
     }
 
     private static async Task AssertActiveLinkAsync(PlaywrightPageSession session, ILocator active, ILocator inactive)
     {
         await session.Expect(active).ToHaveAttributeAsync("aria-current", "page");
         await session.Expect(inactive).Not.ToHaveAttributeAsync("aria-current", "page");
-        Assert.NotEqual("none", await active.EvaluateAsync<string>("element => getComputedStyle(element).boxShadow"));
-        Assert.Equal("none", await inactive.EvaluateAsync<string>("element => getComputedStyle(element).boxShadow"));
+        Assert.NotEqual(
+            await inactive.EvaluateAsync<string>("element => getComputedStyle(element).backgroundColor"),
+            await active.EvaluateAsync<string>("element => getComputedStyle(element).backgroundColor"));
+        Assert.Equal(
+            await inactive.EvaluateAsync<string>("element => getComputedStyle(element).fontWeight"),
+            await active.EvaluateAsync<string>("element => getComputedStyle(element).fontWeight"));
+        Assert.Equal("none", await active.EvaluateAsync<string>("element => getComputedStyle(element).boxShadow"));
     }
 }
