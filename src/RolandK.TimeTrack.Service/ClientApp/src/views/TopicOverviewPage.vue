@@ -61,16 +61,19 @@
                  :value="sortedTopics"
                  :size="'small'"
                  selectionMode="single"
-                 editMode="cell">
+                 editMode="cell"
+                 resizableColumns
+                 columnResizeMode="fit">
         <Column field="category"
                 header="Category"
-                style="width: 30%"/>
+                style="width: 11rem"/>
         <Column field="name"
-                header="Name"
-                style="width: 30%"/>
+                header="Name"/>
         <Column field="canBeInvoiced"
                 header="Can be invoiced?"
-                style="width: 10%"/>
+                style="width: 10rem">
+          <template #body="{ data }">{{ data.canBeInvoiced ? "\u2713" : "" }}</template>
+        </Column>
         <Column field="budget"
                 header="Budget"
                 style="width: 10%"/>
