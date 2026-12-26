@@ -44,6 +44,13 @@ app.use(router)
 // Configure theme
 const MyThemePreset = definePreset(Aura, {
     semantic: {
+        colorScheme: {
+            light: {
+                surface: {
+                    0: 'var(--bs-gray-200)'
+                }
+            }
+        },
         primary: {
             50: '{sky.50}',
             100: '{sky.100}',

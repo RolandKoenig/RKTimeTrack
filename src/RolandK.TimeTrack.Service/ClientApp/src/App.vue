@@ -47,6 +47,14 @@
 </template>
 
 <style>
+  [data-bs-theme="light"] body {
+    background-color: var(--bs-gray-100);
+  }
+
+  [data-bs-theme="light"] .p-menubar {
+    background-color: var(--bs-gray-200);
+  }
+
   .menu-link-active {
     background-color: #00ccff88;
     border-radius: 6px;

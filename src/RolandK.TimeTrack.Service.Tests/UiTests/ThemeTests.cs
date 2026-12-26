@@ -47,7 +47,7 @@ public class ThemeTests
         
         await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
         await CheckThemeAsync(page, "light");
-
+        
         await page.EvaluateAsync("""
             () => {
                 document.documentElement.dataset.bsTheme = 'dark';
@@ -64,9 +64,9 @@ public class ThemeTests
     {
         var dark = theme == "dark";
         await Assertions.Expect(page.Locator("body")).ToHaveCSSAsync(
-            "background-color", dark ? "rgb(33, 37, 41)" : "rgb(255, 255, 255)");
+            "background-color", dark ? "rgb(33, 37, 41)" : "rgb(248, 249, 250)");
         await Assertions.Expect(page.Locator(".p-menubar")).ToHaveCSSAsync(
-            "background-color", dark ? "rgb(24, 24, 27)" : "rgb(255, 255, 255)");
+            "background-color", dark ? "rgb(24, 24, 27)" : "rgb(233, 236, 239)");
         await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-bs-theme", theme);
         await Assertions.Expect(page.Locator("html.p-color-mode-dark")).ToHaveCountAsync(dark ? 1 : 0);
     }
