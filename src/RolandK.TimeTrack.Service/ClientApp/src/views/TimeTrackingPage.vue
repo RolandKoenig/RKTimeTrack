@@ -47,7 +47,7 @@
    */
   let lastRouteChangeId = 0;
   
-  async function loadWeekFromRoute() {
+  async function fetchWeekFromRoute() {
     if (route.name !== 'TimeTracking' && route.name !== 'TimeTrackingWeek') { return; }
     
     // Ignore results of outdated route changes (e.g. fast navigation through the browser history)
@@ -55,7 +55,7 @@
     const isOutdated = () => routeChangeId !== lastRouteChangeId;
     
     if (route.name === 'TimeTracking') {
-      await timeTrackingStore.loadCurrentWeek();
+      await timeTrackingStore.fetchCurrentWeek();
       return;
     }
     
@@ -68,14 +68,14 @@
       return;
     }
     
-    await timeTrackingStore.loadWeek(resolved.year, resolved.week);
+    await timeTrackingStore.fetchWeek(resolved.year, resolved.week);
     
     // Normalize the url, if the backend corrected the week (e.g. week 53 which belongs to the next year)
     if (isOutdated()) { return; }
-    const loadedWeek = timeTrackingStore.currentWeek;
-    if (loadedWeek && 
-        (loadedWeek.year !== resolved.year || loadedWeek.weekNumber !== resolved.week)) {
-      await replaceWeekRoute(loadedWeek.year, loadedWeek.weekNumber);
+    const fetchedWeek = timeTrackingStore.currentWeek;
+    if (fetchedWeek && 
+        (fetchedWeek.year !== resolved.year || fetchedWeek.weekNumber !== resolved.week)) {
+      await replaceWeekRoute(fetchedWeek.year, fetchedWeek.weekNumber);
     }
   }
   
@@ -90,7 +90,7 @@
       () => [route.name, route.params.year, route.params.week],
       () => {
         // noinspection JSIgnoredPromiseFromCall
-        loadWeekFromRoute();
+        fetchWeekFromRoute();
       },
       { immediate: true });
 </script>

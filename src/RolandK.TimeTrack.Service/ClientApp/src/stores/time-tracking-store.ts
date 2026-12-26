@@ -21,7 +21,7 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     const topicStore = useTopicStore();
     const toast = useToast();
 
-    let lastLoadId = 0;
+    let lastWeekFetchId = 0;
     let yearRangePromise: Promise<TimeTrackingYearRange> | null = null;
     const maxWeekNumberPromises = new Map<number, Promise<number>>();
     
@@ -171,15 +171,15 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         selectedEntry.value = null;
     }
     
-    async function loadCurrentWeek(): Promise<void> {
-        await wrapLoadingCall(
+    async function fetchCurrentWeek(): Promise<void> {
+        await wrapWeekFetchCall(
             () => timeTrackClient.getCurrentWeek(),
             () => new Date().getDay());
     }
     
-    async function loadWeek(year: number, week: number): Promise<void> {
+    async function fetchWeek(year: number, week: number): Promise<void> {
         const selectedDayOfWeek = currentWeek.value ? tryGetSelectedDayOfWeek() : new Date().getDay();
-        await wrapLoadingCall(
+        await wrapWeekFetchCall(
             () => timeTrackClient.getWeek(year, week),
             () => selectedDayOfWeek);
     }
@@ -208,7 +208,7 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         }
     }
     
-    function getYearRange(): Promise<TimeTrackingYearRange> {
+    function fetchYearRange(): Promise<TimeTrackingYearRange> {
         if(!yearRangePromise){
             yearRangePromise = timeTrackClient.getYearRange()
                 .catch((error) => {
@@ -220,9 +220,9 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     }
 
     /**
-     * Gets the number of the last calendar week in the given year (cached for the session).
+     * Fetches the number of the last calendar week in the given year from the backend (cached for the session).
      */
-    function getMaxWeekNumber(year: number): Promise<number> {
+    function fetchMaxWeekNumber(year: number): Promise<number> {
         let result = maxWeekNumberPromises.get(year);
         if(!result){
             result = timeTrackClient.getYearMetadata(year)
@@ -241,9 +241,9 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
      * The year is clamped first, then the week is clamped to the weeks of that year.
      */
     async function resolveValidWeek(year: number, week: number): Promise<YearAndWeek> {
-        const yearRange = await getYearRange();
+        const yearRange = await fetchYearRange();
         const validYear = clampYear(year, yearRange.minYear, yearRange.maxYear);
-        const maxWeekNumber = await getMaxWeekNumber(validYear);
+        const maxWeekNumber = await fetchMaxWeekNumber(validYear);
         return {
             year: validYear,
             week: clampWeek(week, maxWeekNumber)
@@ -264,9 +264,9 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         if(weekNumber > 1){
             target = { year: year, week: weekNumber - 1 };
         }else{
-            const yearRange = await getYearRange();
+            const yearRange = await fetchYearRange();
             if(year - 1 < yearRange.minYear){ return null; }
-            target = { year: year - 1, week: await getMaxWeekNumber(year - 1) };
+            target = { year: year - 1, week: await fetchMaxWeekNumber(year - 1) };
         }
         return target;
     }
@@ -284,14 +284,14 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         let target: YearAndWeek;
         if(weekNumber < 52){
             target = { year: year, week: weekNumber + 1 };
-        } else if(weekNumber === 52 && (await getMaxWeekNumber(year)) === 53){
+        } else if(weekNumber === 52 && (await fetchMaxWeekNumber(year)) === 53){
             target = { year: year, week: 53 };
         } else {
             target = { year: year + 1, week: 1 };
         }
         
         if(target.year !== year){
-            const yearRange = await getYearRange();
+            const yearRange = await fetchYearRange();
             if(target.year > yearRange.maxYear){ return null; }
         }
         return target;
@@ -375,25 +375,25 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     }
     
     /**
-     * Private helper function for loading a week. If multiple loads overlap, only the result
+     * Private helper function for fetching a week from the backend. If multiple fetches overlap, only the result
      * of the latest one is applied (e.g. when the user navigates fast through the browser history).
      */
-    async function wrapLoadingCall(
-        loadWeekFunction: () => Promise<TimeTrackingWeek>,
+    async function wrapWeekFetchCall(
+        fetchWeekFunction: () => Promise<TimeTrackingWeek>,
         getDayOfWeekToSelect: () => number){
-        const loadId = ++lastLoadId;
+        const weekFetchId = ++lastWeekFetchId;
         isLoading.value = true;
         try{
-            const loadedWeek = await loadWeekFunction();
-            if(loadId !== lastLoadId){ return; }
+            const fetchedWeek = await fetchWeekFunction();
+            if(weekFetchId !== lastWeekFetchId){ return; }
             
-            currentWeek.value = UiTimeTrackingWeek.fromBackendModel(loadedWeek);
+            currentWeek.value = UiTimeTrackingWeek.fromBackendModel(fetchedWeek);
             if(!trySelectDayByDayOfWeek(getDayOfWeekToSelect())){
                 selectedDay.value = currentWeek.value.monday;
             }
             selectedEntry.value = null;
         }finally {
-            if(loadId === lastLoadId){
+            if(weekFetchId === lastWeekFetchId){
                 isLoading.value = false;
             }
         }
@@ -411,7 +411,7 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         selectedDay, selectedEntry, isLoading,
         dayTypeValues, entryTypeValues,
         selectMonday, selectTuesday, selectWednesday, selectThursday, selectFriday, selectSaturday, selectSunday,
-        loadCurrentWeek, loadWeek, resolveValidWeek, getWeekBeforeThisWeek, getWeekAfterThisWeek,
+        fetchCurrentWeek, fetchWeek, resolveValidWeek, getWeekBeforeThisWeek, getWeekAfterThisWeek,
         availableTopicCategories, availableTopicNames, canCurrentTopicBeInvoiced,selectedEntryCategoryChanged,
         addNewEntry, copySelectedEntry, deleteSelectedEntry, copyEffortToEffortBilled,
         applyNewEntryCollection
