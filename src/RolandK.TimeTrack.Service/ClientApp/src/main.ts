@@ -44,6 +44,13 @@ app.use(router)
 // Configure theme
 const MyThemePreset = definePreset(Aura, {
     semantic: {
+        colorScheme: {
+            light: {
+                surface: {
+                    0: 'var(--bs-gray-200)'
+                }
+            }
+        },
         primary: {
             50: '{sky.50}',
             100: '{sky.100}',
@@ -93,8 +100,6 @@ app.component('Textarea', Textarea);
 app.component('Toast', Toast);
 app.component('Toolbar', Toolbar);
 
-// Place app inside html
-app.mount('#app')
+handleColorMode()
 
-// Handle color mode for this application
-handleColorMode();
+app.mount('#app')

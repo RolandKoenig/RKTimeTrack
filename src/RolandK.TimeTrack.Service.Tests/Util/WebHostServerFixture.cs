@@ -88,6 +88,9 @@ public class WebHostServerFixture : IDisposable
     {
         this.UiOptions.TopicsPage.ProjectCategory = null;
         
+        // We need this line to allow dynamic styles from PrimeVue during tests
+        this.CspNonceGeneratorMock.GetNonceForCurrentScope().Returns("ui-test-nonce");
+        
         if (_host == null) { return; }
         
         var fileBasedTimeTrackingRepositoryTestInterface = 

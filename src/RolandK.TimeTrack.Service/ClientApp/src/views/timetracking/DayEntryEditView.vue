@@ -196,6 +196,6 @@
   }
   
   div.error-msg{
-    color: red;
+    color: var(--bs-danger-text-emphasis);
   }
 </style>
