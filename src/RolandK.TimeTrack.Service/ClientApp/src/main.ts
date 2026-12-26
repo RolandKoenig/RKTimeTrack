@@ -93,8 +93,6 @@ app.component('Textarea', Textarea);
 app.component('Toast', Toast);
 app.component('Toolbar', Toolbar);
 
-// Place app inside html
-app.mount('#app')
+handleColorMode()
 
-// Handle color mode for this application
-handleColorMode();
+app.mount('#app')

@@ -1,28 +1,18 @@
-/**
- * Applies the given theme
- * @param theme auto, light, dark
- */
-function applyTheme(theme : "light" | "dark"){
-    document.documentElement.setAttribute('data-bs-theme', theme)
-    if(theme == "dark"){
-        document.documentElement.classList.add('p-color-mode-dark');
-    } else {
-        document.documentElement.classList.remove('p-color-mode-dark');
-    }
+function applyTheme(dark: boolean) {
+    const root = document.documentElement
+    root.setAttribute('data-bs-theme', dark ? 'dark' : 'light')
+    root.classList.toggle('p-color-mode-dark', dark)
 }
 
-export function handleColorMode(){
-    applyTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    window.matchMedia('(prefers-color-scheme: dark)')
-        .addEventListener('change',({ matches }) => {
-            if (matches) {
-                applyTheme('dark')
-            }
-        })
-    window.matchMedia('(prefers-color-scheme: light)')
-        .addEventListener('change',({ matches }) => {
-            if (matches) {
-                applyTheme('light')
-            }
-        })
+export function handleColorMode() {
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
+    const followSystem = () => applyTheme(systemDark.matches)
+
+    followSystem()
+    systemDark.addEventListener('change', event => applyTheme(event.matches))
+
+    // Recheck after switching apps or restoring a page from the back/forward cache.
+    window.addEventListener('focus', followSystem)
+    window.addEventListener('pageshow', followSystem)
+    document.addEventListener('visibilitychange', followSystem)
 }

@@ -127,8 +127,8 @@
   }
   
   div.selected{
-    border-color: #AAAAAA55;
-    background: #AAAAAA55;
+    border-color: #88888844;
+    background: #88888844;
   }
 
   div.dayinfo{
