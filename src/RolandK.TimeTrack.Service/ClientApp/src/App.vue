@@ -15,11 +15,12 @@
 </script>
 
 <template>
-  <Menubar :model="menuItems">
+  <Menubar :model="menuItems" :dt="{ item: { gap: '0' } }">
     <template #start>
       <img width="40" height="40" src="/RKTimeTrack.svg" alt="">
       &nbsp;&nbsp;
       <b>RolandK TimeTrack</b>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
     </template>
     <template #item="{ item, props }">
       <router-link v-slot="{ href, navigate, isExactActive }" :to="item.route" custom>
@@ -46,14 +47,8 @@
 </template>
 
 <style>
-.menu-link-active {
-  background-color: #dbeafe;
-  color: #1e3a5f;
-  border-radius: 6px;
-}
-
-.p-color-mode-dark .menu-link-active {
-  background-color: #164e63;
-  color: #fff;
-}
+  .menu-link-active {
+    background-color: #00ccff88;
+    border-radius: 6px;
+  }
 </style>
