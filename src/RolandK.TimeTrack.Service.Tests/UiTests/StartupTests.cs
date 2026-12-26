@@ -1,3 +1,4 @@
+using Microsoft.Playwright;
 using RolandK.TimeTrack.Service.Tests.Util;
 using Xunit;
 
@@ -32,5 +33,32 @@ public class StartupTests
         await playwrightSession
             .Expect(playwrightSession.Page)
             .ToHaveTitleAsync("RolandK TimeTrack");
+    }
+
+    [Fact]
+    public async Task Menu_highlights_current_page_on_load_and_navigation()
+    {
+        await using var session = await _server.StartPlaywrightSessionOnRootPageAsync();
+        var timeTracking = session.Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "TimeTracking" });
+        var topics = session.Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Topics" });
+
+        await AssertActiveLinkAsync(session, timeTracking, topics);
+
+        await topics.ClickAsync();
+        await AssertActiveLinkAsync(session, topics, timeTracking);
+
+        await session.Page.ReloadAsync();
+        await AssertActiveLinkAsync(session, topics, timeTracking);
+
+        await timeTracking.ClickAsync();
+        await AssertActiveLinkAsync(session, timeTracking, topics);
+    }
+
+    private static async Task AssertActiveLinkAsync(PlaywrightPageSession session, ILocator active, ILocator inactive)
+    {
+        await session.Expect(active).ToHaveAttributeAsync("aria-current", "page");
+        await session.Expect(inactive).Not.ToHaveAttributeAsync("aria-current", "page");
+        Assert.NotEqual("none", await active.EvaluateAsync<string>("element => getComputedStyle(element).boxShadow"));
+        Assert.Equal("none", await inactive.EvaluateAsync<string>("element => getComputedStyle(element).boxShadow"));
     }
 }
