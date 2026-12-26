@@ -27,4 +27,16 @@ static class YearApi
             Results.Ok,
             validationError => validationError.ToBadRequestResult(environment));
     }
+
+    [ProducesResponseType(typeof(TimeTrackingYearRange), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    internal static IResult GetYearRange(
+        [FromServices] GetYearRange_UseCase useCase)
+    {
+        // Call application logic
+        var result = useCase.GetYearRange();
+
+        // Map response
+        return Results.Ok(result);
+    }
 }

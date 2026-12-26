@@ -11,7 +11,7 @@ public record GetWeek_Request(int Year, int WeekNumber)
         public Validator()
         {
             RuleFor(request => request.Year)
-                .GreaterThanOrEqualTo(2022);
+                .GreaterThanOrEqualTo(CommonConstants.MIN_YEAR);
             
             RuleFor(request => request.WeekNumber)
                 .GreaterThanOrEqualTo(GermanCalendarWeekUtil.CALENDAR_WEEK_MIN)

@@ -3,8 +3,31 @@
   import TimeTrackingDayButton from "./TimeTrackingDayButton.vue";
   import IconMoveLeft from "@/components/icons/IconMoveLeft.vue";
   import IconMoveRight from "@/components/icons/IconMoveRight.vue";
+  import {useRouter} from "vue-router";
+  import type {YearAndWeek} from "@/util/week-navigation-util";
   
   const timeTrackingStore = useTimeTrackingStore();
+  const router = useRouter();
+  
+  async function navigateToWeek(getTarget: () => Promise<YearAndWeek | null>) {
+    if (timeTrackingStore.isLoading) { return; }
+    
+    const target = await getTarget();
+    if (!target) { return; }
+    
+    await router.push({
+      name: 'TimeTrackingWeek',
+      params: { year: target.year.toString(), week: target.week.toString() }
+    });
+  }
+  
+  function goOneWeekBack() {
+    return navigateToWeek(timeTrackingStore.getWeekBeforeThisWeek);
+  }
+  
+  function goOneWeekForward() {
+    return navigateToWeek(timeTrackingStore.getWeekAfterThisWeek);
+  }
 </script>
 
 <template>
@@ -12,7 +35,7 @@
        class="navigation-container">
     <Button text
             id="go_one_week_back"
-            @click="timeTrackingStore.fetchWeekBeforeThisWeek">
+            @click="goOneWeekBack">
       <IconMoveLeft />
     </Button>
 
@@ -40,7 +63,7 @@
 
     <Button text
             id="go_one_week_forward"
-            @click="timeTrackingStore.fetchWeekAfterThisWeek">
+            @click="goOneWeekForward">
       <IconMoveRight />
     </Button>
   </div>

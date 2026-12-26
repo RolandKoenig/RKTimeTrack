@@ -10,7 +10,7 @@ public record GetYearMetadata_Request(int Year)
         public Validator()
         {
             RuleFor(request => request.Year)
-                .GreaterThanOrEqualTo(2022);
+                .GreaterThanOrEqualTo(CommonConstants.MIN_YEAR);
         }
     }
 }

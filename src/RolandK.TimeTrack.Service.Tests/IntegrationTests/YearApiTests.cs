@@ -45,4 +45,35 @@ public class YearApiTests
         Assert.NotNull(yearMetadata);
         Assert.Equal(expectedWeekCount, yearMetadata.MaxWeekNumber);
     }
+
+    [Fact]
+    public async Task GetYearRange()
+    {
+        // Act
+        var yearRange = await _httpClient.GetFromJsonAsync<TimeTrackingYearRange>(
+            "api/ui/year/range",
+            TestContext.Current.CancellationToken);
+        
+        // Assert
+        Assert.NotNull(yearRange);
+        Assert.Equal(2022, yearRange.MinYear);
+        Assert.Equal(_server.MockedStartTimestamp.Year + 1, yearRange.MaxYear);
+    }
+
+    [Fact]
+    public async Task GetYearRange_follows_current_time()
+    {
+        // Arrange
+        _server.TimeProviderMock.Reset(new DateTimeOffset(2030, 3, 1, 12, 0, 0, TimeSpan.Zero));
+        
+        // Act
+        var yearRange = await _httpClient.GetFromJsonAsync<TimeTrackingYearRange>(
+            "api/ui/year/range",
+            TestContext.Current.CancellationToken);
+        
+        // Assert
+        Assert.NotNull(yearRange);
+        Assert.Equal(2022, yearRange.MinYear);
+        Assert.Equal(2031, yearRange.MaxYear);
+    }
 }

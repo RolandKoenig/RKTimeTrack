@@ -6,6 +6,9 @@ public static class EndpointRouteBuilderExtensions
         where T : IEndpointRouteBuilder
     {
         // Year Api
+        endpointBuilder.MapGet("/api/ui/year/range", YearApi.GetYearRange)
+            .AddNoStoreCacheHeader()
+            .WithName(RemoveAsyncFromMethodName(nameof(YearApi.GetYearRange)));
         endpointBuilder.MapGet("/api/ui/year/{year}/metadata", YearApi.GetYearMetadataAsync)
             .AddNoStoreCacheHeader()
             .WithName(RemoveAsyncFromMethodName(nameof(YearApi.GetYearMetadataAsync)));

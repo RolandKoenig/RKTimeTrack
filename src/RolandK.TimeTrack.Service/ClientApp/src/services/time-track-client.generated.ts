@@ -384,6 +384,50 @@ export class TimeTrackClient {
     /**
      * @return OK
      */
+    getYearRange(): Promise<TimeTrackingYearRange> {
+        let url_ = this.baseUrl + "/api/ui/year/range";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetYearRange(_response);
+        });
+    }
+
+    protected processGetYearRange(response: Response): Promise<TimeTrackingYearRange> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = TimeTrackingYearRange.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 500) {
+            return response.text().then((_responseText) => {
+            let result500: any = null;
+            let resultData500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result500 = ProblemDetails.fromJS(resultData500);
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<TimeTrackingYearRange>(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     getYearMetadata(year: number): Promise<TimeTrackingYearMetadata> {
         let url_ = this.baseUrl + "/api/ui/year/{year}/metadata";
         if (year === undefined || year === null)
@@ -967,6 +1011,53 @@ export class TimeTrackingYearMetadata implements ITimeTrackingYearMetadata {
 
 export interface ITimeTrackingYearMetadata {
     maxWeekNumber: number;
+}
+
+export class TimeTrackingYearRange implements ITimeTrackingYearRange {
+    minYear!: number;
+    maxYear!: number;
+
+    constructor(data?: ITimeTrackingYearRange) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.minYear = _data["minYear"];
+            this.maxYear = _data["maxYear"];
+        }
+    }
+
+    static fromJS(data: any): TimeTrackingYearRange {
+        data = typeof data === 'object' ? data : {};
+        let result = new TimeTrackingYearRange();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["minYear"] = this.minYear;
+        data["maxYear"] = this.maxYear;
+        return data;
+    }
+
+    clone(): TimeTrackingYearRange {
+        const json = this.toJSON();
+        let result = new TimeTrackingYearRange();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface ITimeTrackingYearRange {
+    minYear: number;
+    maxYear: number;
 }
 
 export class UiOptions implements IUiOptions {
