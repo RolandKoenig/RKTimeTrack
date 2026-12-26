@@ -38,6 +38,11 @@ public static class EndpointRouteBuilderExtensions
             .AddNoStoreCacheHeader()
             .WithName(RemoveAsyncFromMethodName(nameof(TopicApi.GetAllTopicsAsync)));
         
+        // UiOptions Api
+        endpointBuilder.MapGet("/api/ui/options", UiOptionsApi.GetUiOptions)
+            .AddNoStoreCacheHeader()
+            .WithName(RemoveAsyncFromMethodName(nameof(UiOptionsApi.GetUiOptions)));
+        
         return endpointBuilder;
     }
 

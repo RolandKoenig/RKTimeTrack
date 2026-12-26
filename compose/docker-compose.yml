@@ -21,6 +21,7 @@ services:
       StaticTopicRepository__FileDataStore__FileSystemRootPath: "/var/opt/rk-time-track/testdata/"
       ExportAdapter__ExportFileDataStore__Type: "FileSystem"
       ExportAdapter__ExportFileDataStore__FileSystemRootPath: "/var/opt/rk-time-track/export/"
+      UiOptions__TopicsPage__ProjectCategory: "Projects"
     volumes:
       - type: bind
         source: ../testdata/runtimedata

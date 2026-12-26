@@ -1,12 +1,16 @@
 ﻿<script setup lang="ts">
   import {computed} from "vue";
   import {useTopicStore} from "@/stores/topic-store";
+  import {useUiOptionsStore} from "@/stores/ui-options-store";
   import type {TimeTrackingTopic} from "@/services/time-track-client.generated";
 
-  const PROJECT_CATEGORY = "Projekte";
   const PROJECT_NAME_PATTERN = /^(\d{4})-(\d+)(?!\d)/;
 
   const topicStore = useTopicStore();
+  const uiOptionsStore = useUiOptionsStore();
+
+  // Topics of this category are shown first. If null, then no special handling
+  const projectCategory = computed(() => uiOptionsStore.options?.topicsPage?.projectCategory ?? null);
 
   function compareText(a: string | undefined, b: string | undefined): number {
     return (a ?? "").localeCompare(b ?? "", undefined, {sensitivity: 'base'});
@@ -32,8 +36,9 @@
   }
 
   function compareTopics(a: TimeTrackingTopic, b: TimeTrackingTopic): number {
-    const isProjectA = a.category === PROJECT_CATEGORY;
-    const isProjectB = b.category === PROJECT_CATEGORY;
+    const category = projectCategory.value;
+    const isProjectA = category !== null && a.category === category;
+    const isProjectB = category !== null && b.category === category;
     if (isProjectA && isProjectB) { return compareProjects(a, b); }
     if (isProjectA) { return -1; }
     if (isProjectB) { return 1; }
@@ -52,7 +57,7 @@
       <h2>Topics</h2>
     </div>
     <div class="row">
-      <DataTable v-if="topicStore.topics"
+      <DataTable v-if="topicStore.topics && uiOptionsStore.isLoaded"
                  :value="sortedTopics"
                  :size="'small'"
                  selectionMode="single"

@@ -28,7 +28,7 @@ The Topics page (`/topics`) puts topics of the category `Projekte` first (newest
 ## Steps
 
 ### 1. Backend: options and endpoint
-- Add the options classes in `src/RolandK.TimeTrack.Service/Api/Ui/Options/`:
+- Add the options classes in `src/RolandK.TimeTrack.Service/Options/`:
   - `UiOptions.cs` with `public UiTopicsPageOptions TopicsPage { get; set; } = new();`
   - `UiTopicsPageOptions.cs` with `public string? ProjectCategory { get; set; }` and an XML comment that explains the "not set" case.
 - In `Program.cs`, bind the options like the adapters do: create a `UiOptions` instance, `builder.Configuration.Bind("UiOptions", options)`, register it with `builder.Services.AddSingleton(options)`. This happens before `customizeWebApplicationBuilder` is called, so tests can replace the instance.
