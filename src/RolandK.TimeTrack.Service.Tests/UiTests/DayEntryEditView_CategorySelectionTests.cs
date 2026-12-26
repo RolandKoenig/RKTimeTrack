@@ -52,7 +52,6 @@ public class DayEntryEditView_CategorySelectionTests
                 new TimeTrackingTopic("TestCategory1", "Topic1"),
                 new TimeTrackingTopic(
                     "TestCategory2", "Topic2", 
-                    startDate: DateOnly.FromDateTime(_server.MockedStartTimestamp.DateTime).AddDays(-1),
                     endDate: DateOnly.FromDateTime(_server.MockedStartTimestamp.DateTime).AddDays(1))
             ]));
         
@@ -76,28 +75,6 @@ public class DayEntryEditView_CategorySelectionTests
                 new TimeTrackingTopic(
                     "TestCategory2", "Topic2", 
                     endDate: DateOnly.FromDateTime(_server.MockedStartTimestamp.DateTime))
-            ]));
-        
-        // Act
-        await using var playwrightSession = await _server.StartPlaywrightSessionOnRootPageAsync();
-        var possibleOptions = await GetShownTopicCategoriesAsync(playwrightSession.Page);
-        
-        // Assert
-        Assert.Equal(2, possibleOptions.Count);
-        Assert.Contains("TestCategory1", possibleOptions);
-        Assert.Contains("TestCategory2", possibleOptions);
-    }
-    
-    [Fact]
-    public async Task PossibleTopicCategories_with_category_with_StartDate_at_today()
-    {
-        // Arrange
-        _server.TopicRepositoryMock.GetAllTopicsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<TimeTrackingTopic>>([
-                new TimeTrackingTopic("TestCategory1", "Topic1"),
-                new TimeTrackingTopic(
-                    "TestCategory2", "Topic2", 
-                    startDate: DateOnly.FromDateTime(_server.MockedStartTimestamp.DateTime))
             ]));
         
         // Act
@@ -157,52 +134,6 @@ public class DayEntryEditView_CategorySelectionTests
         Assert.Equal("TestCategory2", possibleOptions[1]);
     }
 
-    [Fact] 
-    public async Task PossibleTopicCategories_category_filtered_last_week_because_of_start_date()
-    {
-        // Arrange
-        _server.TopicRepositoryMock.GetAllTopicsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<TimeTrackingTopic>>([
-                new TimeTrackingTopic("TestCategory1", "Topic1"),
-                new TimeTrackingTopic(
-                    "TestCategory2", "Topic2", 
-                    startDate: DateOnly.FromDateTime(_server.MockedStartTimestamp.DateTime).AddDays(-1))
-            ]));
-        
-        // Act
-        await using var playwrightSession = await _server.StartPlaywrightSessionOnRootPageAsync();
-        var page = playwrightSession.Page;
-        
-        await page.Locator("#go_one_week_back").ClickAsync();
-        
-        var possibleOptions = await GetShownTopicCategoriesAsync(page);
-        
-        // Assert
-        Assert.Single(possibleOptions);
-        Assert.Equal("TestCategory1", possibleOptions[0]);
-    }
-    
-    [Fact]
-    public async Task PossibleTopicCategories_with_filtered_category_because_of_StartDate()
-    {
-        // Arrange
-        _server.TopicRepositoryMock.GetAllTopicsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<TimeTrackingTopic>>([
-                new TimeTrackingTopic("TestCategory1", "Topic1"),
-                new TimeTrackingTopic(
-                    "TestCategory2", "Topic2", 
-                    startDate: DateOnly.FromDateTime(_server.MockedStartTimestamp.DateTime).AddDays(1))
-            ]));
-        
-        // Act
-        await using var playwrightSession = await _server.StartPlaywrightSessionOnRootPageAsync();
-        var possibleOptions = await GetShownTopicCategoriesAsync(playwrightSession.Page);
-        
-        // Assert
-        Assert.Single(possibleOptions);
-        Assert.Equal("TestCategory1", possibleOptions[0]);
-    }
-    
     /// <summary>
     /// Gets all possible options from the 'Category' Select component.
     /// </summary>
