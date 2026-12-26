@@ -9,10 +9,10 @@ Remove the `startDate` property from the topic data model end-to-end:
 The end date is **not** touched: the issue only asks to remove the start date.
 
 ## Decisions
-- **Remove the property completely instead of deprecating it.** The issue describes the start date as unnecessary, so the constructor parameter, the `StartDate` property, the swagger schema entry and all usages are deleted. No migration of stored data is needed, because topics are master data read from a JSON file (or generated) and are not persisted by the time-tracking repository.
+- **Remove the property completely instead of deprecating it.** The issue describes the start date as unnecessary, so the constructor parameter, the `StartDate` property, the swagger schema entry and all usages are deleted. No migration of stored data is needed, because topics are master data read from a JSON file (or generated) and are not persisted by the time-tracking repository. Existing `topics.json` files that still contain `startDate` keep loading, because System.Text.Json ignores unknown properties by default.
 - **Keep `endDate` and the date-based visibility filter.** `getTopicsVisibleAt()` in `topic-store.ts` keeps filtering by end date; only the start-date condition is removed.
 - **Regenerate the TypeScript client instead of editing it by hand.** After changing `swagger.yaml`, run `swagger.generate.ps1` so `time-track-client.generated.ts` stays in sync.
-- **Delete start-date specific test cases instead of adapting them.** Tests that exist only to verify start-date behavior (e.g. `DeserializeModel_with_start_date`, `PossibleTopicNames_with_topic_with_StartDate_at_today`) are removed; tests that merely use a `startDate` argument alongside other fields are updated to drop that argument.
+- **Delete start-date specific test cases instead of adapting them.** Tests that exist only to verify start-date behavior (e.g. `DeserializeModel_with_start_date`, `PossibleTopicNames_with_topic_with_StartDate_at_today`) are removed. Tests that used a `startDate` argument alongside an `endDate` are updated to drop that argument; if they then only duplicate an existing end-date test, they are removed as well.
 
 ## Steps
 
@@ -24,6 +24,10 @@ The end date is **not** touched: the issue only asks to remove the start date.
 
 ### 2. Adapter that constructs topics (`StaticTopicRepositoryAdapter`)
 - In `src/RolandK.TimeTrack.StaticTopicRepositoryAdapter/Util/TestDataGenerator.cs`, remove the `startDate:` arguments from all `new TimeTrackingTopic(...)` calls (keep the `endDate:` arguments).
+- Clean up the entries whose hidden/visible state depended on the start date:
+  - Remove the `ShouldBeHidden-2` entries (start date in the future, end date `+10` days). Without a start date they would become visible, so their names would be wrong and `HiddenCategory-1` would no longer be hidden.
+  - Merge the visible entries that become identical (`2-ShouldBeVisible` and `3-ShouldBeVisible` both end at `+5` days) into one, and renumber the remaining visible entries (`3-ShouldBeVisible (With Budget)`).
+  - Keep `ShouldBeHidden-1` (end date `-5` days) so hiding by end date is still covered, and `HiddenCategory-1` only contains hidden topics.
 
 ### 3. API contract and generated client (`RolandK.TimeTrack.Service`)
 - In `src/RolandK.TimeTrack.Service/ClientApp/swagger.yaml`, remove the `startDate` property (including its `description` and `nullable` entries) from the `TimeTrackingTopic` schema.
@@ -44,10 +48,11 @@ The end date is **not** touched: the issue only asks to remove the start date.
 ### 6. UI tests (`Service.Tests/UiTests`)
 - `DayEntryEditView_NameSelectionTests.cs`:
   - Delete the tests `PossibleTopicNames_with_topic_with_StartDate_at_today` and `PossibleTopicNames_with_filtered_topic_name_because_of_StartDate`.
-  - In `PossibleTopicNames_with_topic_valid_for_current_date` (and any other test that passes `startDate:` to the `TimeTrackingTopic` constructor), remove the `startDate:` argument.
+  - Delete `PossibleTopicNames_with_topic_valid_for_current_date`: it tested a start/end date window; without the start date it only duplicates the end-date tests.
 - `DayEntryEditView_CategorySelectionTests.cs`:
-  - Delete the tests `PossibleTopicCategories_with_category_with_StartDate_at_today` and `PossibleTopicCategories_with_filtered_category_because_of_StartDate`.
-  - Remove the `startDate:` arguments from the remaining tests that use them (e.g. the visible-for-current-date cases).
+  - Delete the tests `PossibleTopicCategories_with_category_with_StartDate_at_today`, `PossibleTopicCategories_with_filtered_category_because_of_StartDate` and `PossibleTopicCategories_category_filtered_last_week_because_of_start_date`.
+  - Delete `PossibleTopicCategories_with_category_valid_for_current_date` for the same reason as its name-selection counterpart.
+  - Keep `PossibleTopicCategories_category_not_filtered_last_week_because_current_day_is_before`.
 - Leave the end-date tests (`..._with_EndDate_at_today`, `..._because_of_EndDate`) unchanged.
 
 ### 7. Test data

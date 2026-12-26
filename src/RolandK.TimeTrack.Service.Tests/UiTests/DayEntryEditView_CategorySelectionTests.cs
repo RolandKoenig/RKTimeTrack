@@ -44,28 +44,6 @@ public class DayEntryEditView_CategorySelectionTests
     }
     
     [Fact]
-    public async Task PossibleTopicCategories_with_category_valid_for_current_date()
-    {
-        // Arrange
-        _server.TopicRepositoryMock.GetAllTopicsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<TimeTrackingTopic>>([
-                new TimeTrackingTopic("TestCategory1", "Topic1"),
-                new TimeTrackingTopic(
-                    "TestCategory2", "Topic2", 
-                    endDate: DateOnly.FromDateTime(_server.MockedStartTimestamp.DateTime).AddDays(1))
-            ]));
-        
-        // Act
-        await using var playwrightSession = await _server.StartPlaywrightSessionOnRootPageAsync();
-        var possibleOptions = await GetShownTopicCategoriesAsync(playwrightSession.Page);
-        
-        // Assert
-        Assert.Equal(2, possibleOptions.Count);
-        Assert.Contains("TestCategory1", possibleOptions);
-        Assert.Contains("TestCategory2", possibleOptions);
-    }
-    
-    [Fact]
     public async Task PossibleTopicCategories_with_category_with_EndDate_at_today()
     {
         // Arrange
