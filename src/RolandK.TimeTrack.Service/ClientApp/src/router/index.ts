@@ -11,6 +11,11 @@ const router = createRouter({
       component: TimeTrackingPage
     },
     {
+      path: '/timetracking/:year(\\d+)/:week(\\d+)',
+      name: 'TimeTrackingWeek',
+      component: TimeTrackingPage
+    },
+    {
       path: '/topics',
       name: 'Topics',
       component: TopicOverviewPage

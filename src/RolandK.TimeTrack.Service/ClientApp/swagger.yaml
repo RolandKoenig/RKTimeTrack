@@ -182,6 +182,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/ui/year/range:
+    get:
+      tags:
+        - YearApi
+      operationId: GetYearRange
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeTrackingYearRange'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   '/api/ui/year/{year}/metadata':
     get:
       tags:
@@ -363,6 +381,16 @@ components:
       type: object
       properties:
         maxWeekNumber:
+          type: integer
+          format: int32
+      additionalProperties: false
+    TimeTrackingYearRange:
+      type: object
+      properties:
+        minYear:
+          type: integer
+          format: int32
+        maxYear:
           type: integer
           format: int32
       additionalProperties: false

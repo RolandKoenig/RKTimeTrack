@@ -4,7 +4,9 @@
   import DayEntrySelectionView from "./timetracking/DayEntrySelectionView.vue";
   import DayEntryEditView from "./timetracking/DayEntryEditView.vue";
   import DayProjectOverviewView from "@/views/timetracking/DayProjectOverviewView.vue";
-  import {computed} from "vue";
+  import {computed, watch} from "vue";
+  import {useRoute, useRouter} from "vue-router";
+  import {parseRouteNumber} from "@/util/week-navigation-util";
   import WeekSummaryRowView from "@/views/timetracking/WeekSummaryRowView.vue";
   
   function getWeekdayName(dateString: string | null | undefined): string {
@@ -35,6 +37,62 @@
   )
   
   const timeTrackingStore = useTimeTrackingStore();
+  const route = useRoute();
+  const router = useRouter();
+  
+  /**
+   * The route is the only source of truth for the displayed week.
+   *  - /                           -> current week
+   *  - /timetracking/{year}/{week} -> given week (redirects to the nearest valid week, if out of range)
+   */
+  let lastRouteChangeId = 0;
+  
+  async function loadWeekFromRoute() {
+    if (route.name !== 'TimeTracking' && route.name !== 'TimeTrackingWeek') { return; }
+    
+    // Ignore results of outdated route changes (e.g. fast navigation through the browser history)
+    const routeChangeId = ++lastRouteChangeId;
+    const isOutdated = () => routeChangeId !== lastRouteChangeId;
+    
+    if (route.name === 'TimeTracking') {
+      await timeTrackingStore.loadCurrentWeek();
+      return;
+    }
+    
+    const routeYear = parseRouteNumber(route.params.year);
+    const routeWeek = parseRouteNumber(route.params.week);
+    const resolved = await timeTrackingStore.resolveValidWeek(routeYear, routeWeek);
+    if (isOutdated()) { return; }
+    if (resolved.year !== routeYear || resolved.week !== routeWeek) {
+      await replaceWeekRoute(resolved.year, resolved.week);
+      return;
+    }
+    
+    await timeTrackingStore.loadWeek(resolved.year, resolved.week);
+    
+    // Normalize the url, if the backend corrected the week (e.g. week 53 which belongs to the next year)
+    if (isOutdated()) { return; }
+    const loadedWeek = timeTrackingStore.currentWeek;
+    if (loadedWeek && 
+        (loadedWeek.year !== resolved.year || loadedWeek.weekNumber !== resolved.week)) {
+      await replaceWeekRoute(loadedWeek.year, loadedWeek.weekNumber);
+    }
+  }
+  
+  async function replaceWeekRoute(year: number, week: number) {
+    await router.replace({
+      name: 'TimeTrackingWeek',
+      params: { year: year.toString(), week: week.toString() }
+    });
+  }
+  
+  watch(
+      () => [route.name, route.params.year, route.params.week],
+      () => {
+        // noinspection JSIgnoredPromiseFromCall
+        loadWeekFromRoute();
+      },
+      { immediate: true });
 </script>
 
 <template>

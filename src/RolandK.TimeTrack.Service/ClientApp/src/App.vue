@@ -1,17 +1,27 @@
 <script setup lang="ts">
   import {ref} from "vue";
+  import {useRoute} from "vue-router";
   import StatusComponent from "@/views/StatusComponent.vue";
   import FooterComponent from "@/views/FooterComponent.vue";
   
   const menuItems = ref([{
       label: 'TimeTracking',
       icon: 'pi pi-home',
-      route: '/'
+      route: '/',
+      activeRouteNames: ['TimeTracking', 'TimeTrackingWeek']
     },{
       label: 'Topics',
       icon: 'pi pi-home',
-      route: '/topics'
+      route: '/topics',
+      activeRouteNames: ['Topics']
     }]);
+  
+  const route = useRoute();
+  
+  function isMenuItemActive(activeRouteNames: string[] | undefined): boolean {
+    if (!activeRouteNames || !route.name) { return false; }
+    return activeRouteNames.includes(route.name.toString());
+  }
 </script>
 
 <template>
@@ -23,9 +33,9 @@
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
     </template>
     <template #item="{ item, props }">
-      <router-link v-slot="{ href, navigate, isExactActive }" :to="item.route" custom>
-        <a :href="href" v-bind="props.action" :class="{ 'menu-link-active': isExactActive }"
-           :aria-current="isExactActive ? 'page' : undefined" @click="navigate">
+      <router-link v-slot="{ href, navigate }" :to="item.route" custom>
+        <a :href="href" v-bind="props.action" :class="{ 'menu-link-active': isMenuItemActive(item.activeRouteNames) }"
+           :aria-current="isMenuItemActive(item.activeRouteNames) ? 'page' : undefined" @click="navigate">
           <span :class="item.icon"></span>
           <span class="ml-2">{{ item.label }}</span>
         </a>

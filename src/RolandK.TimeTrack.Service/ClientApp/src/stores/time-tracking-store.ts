@@ -4,8 +4,11 @@ import {
     TimeTrackClient,
     TimeTrackingDayType, 
     TimeTrackingEntryType,
+    TimeTrackingWeek,
+    TimeTrackingYearRange,
     UpdateDay_Request
 } from "@/services/time-track-client.generated";
+import {clampWeek, clampYear, type YearAndWeek} from "@/util/week-navigation-util";
 import {useTopicStore} from "@/stores/topic-store";
 import {UiTimeTrackingWeek} from "@/stores/models/ui-time-tracking-week";
 import {UiTimeTrackingDay} from "@/stores/models/ui-time-tracking-day";
@@ -17,6 +20,10 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     
     const topicStore = useTopicStore();
     const toast = useToast();
+
+    let lastLoadId = 0;
+    let yearRangePromise: Promise<TimeTrackingYearRange> | null = null;
+    const maxWeekNumberPromises = new Map<number, Promise<number>>();
     
     const currentWeek: Ref<UiTimeTrackingWeek | null> = ref(null);
     const selectedDay: Ref<UiTimeTrackingDay | null> = ref(null);
@@ -164,22 +171,17 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         selectedEntry.value = null;
     }
     
-    async function fetchCurrentWeek() {
-        await wrapLoadingCall(async () =>{
-            currentWeek.value = UiTimeTrackingWeek.fromBackendModel(await timeTrackClient.getCurrentWeek());
-            selectedDay.value = currentWeek.value.monday;
-            selectedEntry.value = null;
-        })
+    async function loadCurrentWeek(): Promise<void> {
+        await wrapLoadingCall(
+            () => timeTrackClient.getCurrentWeek(),
+            () => new Date().getDay());
     }
-
-    async function fetchInitialData() {
-        await wrapLoadingCall(async () =>{
-            currentWeek.value = UiTimeTrackingWeek.fromBackendModel(await timeTrackClient.getCurrentWeek());
-            
-            if(!trySelectDayByDayOfWeek(new Date().getDay())){
-                selectedEntry.value = null;
-            }
-        })
+    
+    async function loadWeek(year: number, week: number): Promise<void> {
+        const selectedDayOfWeek = currentWeek.value ? tryGetSelectedDayOfWeek() : new Date().getDay();
+        await wrapLoadingCall(
+            () => timeTrackClient.getWeek(year, week),
+            () => selectedDayOfWeek);
     }
     
     function tryGetSelectedDayOfWeek(): number{
@@ -205,92 +207,94 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
             default: selectedDay.value = currentWeek.value.monday; return false;
         }
     }
-
-    /**
-     * Go one week backward
-     */
-    async function fetchWeekBeforeThisWeek(){
-        if(!currentWeek.value){
-            await fetchCurrentWeek();
-            return;
+    
+    function getYearRange(): Promise<TimeTrackingYearRange> {
+        if(!yearRangePromise){
+            yearRangePromise = timeTrackClient.getYearRange()
+                .catch((error) => {
+                    yearRangePromise = null;
+                    throw error;
+                });
         }
-        
-        const selectedDayOfWeek = tryGetSelectedDayOfWeek();
-        
-        const year = currentWeek.value.year;
-        const weekNumber = currentWeek.value.weekNumber;
-        await wrapLoadingCall(async () =>{
-            if(weekNumber > 1){
-                currentWeek.value = UiTimeTrackingWeek.fromBackendModel(await timeTrackClient.getWeek(
-                    year, weekNumber - 1));
-                if(!trySelectDayByDayOfWeek(selectedDayOfWeek)){
-                    selectedDay.value = currentWeek.value.monday;   
-                }
-                selectedEntry.value = null;
-            }else{
-                const previousYearMetadata = await timeTrackClient.getYearMetadata(year - 1);
-                currentWeek.value = UiTimeTrackingWeek.fromBackendModel(await timeTrackClient.getWeek(
-                    year - 1,
-                    previousYearMetadata.maxWeekNumber));
-                if(!trySelectDayByDayOfWeek(selectedDayOfWeek)){
-                    selectedDay.value = currentWeek.value.monday;
-                }
-                selectedEntry.value = null;
-            }
-        })
+        return yearRangePromise;
     }
 
     /**
-     * Move one week forward
+     * Gets the number of the last calendar week in the given year (cached for the session).
      */
-    async function fetchWeekAfterThisWeek(){
-        if(!currentWeek.value){
-            await fetchCurrentWeek();
-            return;
+    function getMaxWeekNumber(year: number): Promise<number> {
+        let result = maxWeekNumberPromises.get(year);
+        if(!result){
+            result = timeTrackClient.getYearMetadata(year)
+                .then(x => x.maxWeekNumber)
+                .catch((error) => {
+                    maxWeekNumberPromises.delete(year);
+                    throw error;
+                });
+            maxWeekNumberPromises.set(year, result);
         }
+        return result;
+    }
 
-        const selectedDayOfWeek = tryGetSelectedDayOfWeek();
-        
+    /**
+     * Clamps the given year and week into the valid range.
+     * The year is clamped first, then the week is clamped to the weeks of that year.
+     */
+    async function resolveValidWeek(year: number, week: number): Promise<YearAndWeek> {
+        const yearRange = await getYearRange();
+        const validYear = clampYear(year, yearRange.minYear, yearRange.maxYear);
+        const maxWeekNumber = await getMaxWeekNumber(validYear);
+        return {
+            year: validYear,
+            week: clampWeek(week, maxWeekNumber)
+        };
+    }
+
+    /**
+     * Gets the week before the current week.
+     * Returns null if there is no current week or the week before is out of the valid range.
+     */
+    async function getWeekBeforeThisWeek(): Promise<YearAndWeek | null> {
+        if(!currentWeek.value){ return null; }
+
         const year = currentWeek.value.year;
         const weekNumber = currentWeek.value.weekNumber;
-        await wrapLoadingCall(async () =>{
-            if(weekNumber === 53){
-                currentWeek.value = UiTimeTrackingWeek.fromBackendModel(await timeTrackClient.getWeek(
-                    year + 1,
-                    1));
-                if(!trySelectDayByDayOfWeek(selectedDayOfWeek)){
-                    selectedDay.value = currentWeek.value.monday;
-                }
-                selectedEntry.value = null;
-            } else if(weekNumber === 52){
-                const actYearMetadata = await timeTrackClient.getYearMetadata(year);
-                if(actYearMetadata.maxWeekNumber === 53){
-                    currentWeek.value = UiTimeTrackingWeek.fromBackendModel(await timeTrackClient.getWeek(
-                        year,
-                        weekNumber + 1));
-                    if(!trySelectDayByDayOfWeek(selectedDayOfWeek)){
-                        selectedDay.value = currentWeek.value.monday;
-                    }
-                    selectedEntry.value = null;
-                }else{
-                    currentWeek.value = UiTimeTrackingWeek.fromBackendModel(await timeTrackClient.getWeek(
-                        year + 1,
-                        1));
-                    if(!trySelectDayByDayOfWeek(selectedDayOfWeek)){
-                        selectedDay.value = currentWeek.value.monday;
-                    }
-                    selectedEntry.value = null;
-                }
-            } else {
-                currentWeek.value = UiTimeTrackingWeek.fromBackendModel(await timeTrackClient.getWeek(
-                    year,
-                    weekNumber + 1));
-                if(!trySelectDayByDayOfWeek(selectedDayOfWeek)){
-                    selectedDay.value = currentWeek.value.monday;
-                }
-                selectedEntry.value = null;
-            }
-        })
+        
+        let target: YearAndWeek;
+        if(weekNumber > 1){
+            target = { year: year, week: weekNumber - 1 };
+        }else{
+            const yearRange = await getYearRange();
+            if(year - 1 < yearRange.minYear){ return null; }
+            target = { year: year - 1, week: await getMaxWeekNumber(year - 1) };
+        }
+        return target;
+    }
+
+    /**
+     * Gets the week after the current week.
+     * Returns null if there is no current week or the week after is out of the valid range.
+     */
+    async function getWeekAfterThisWeek(): Promise<YearAndWeek | null> {
+        if(!currentWeek.value){ return null; }
+
+        const year = currentWeek.value.year;
+        const weekNumber = currentWeek.value.weekNumber;
+
+        let target: YearAndWeek;
+        if(weekNumber < 52){
+            target = { year: year, week: weekNumber + 1 };
+        } else if(weekNumber === 52 && (await getMaxWeekNumber(year)) === 53){
+            target = { year: year, week: 53 };
+        } else {
+            target = { year: year + 1, week: 1 };
+        }
+        
+        if(target.year !== year){
+            const yearRange = await getYearRange();
+            if(target.year > yearRange.maxYear){ return null; }
+        }
+        return target;
     }
 
     function addNewEntry(){
@@ -371,14 +375,27 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     }
     
     /**
-     * Private helper function to ensure, that we only call one loading function in parallel
+     * Private helper function for loading a week. If multiple loads overlap, only the result
+     * of the latest one is applied (e.g. when the user navigates fast through the browser history).
      */
-    async function wrapLoadingCall(wrappedFunction: () => Promise<void>){
-        if(isLoading.value){ return; }
+    async function wrapLoadingCall(
+        loadWeekFunction: () => Promise<TimeTrackingWeek>,
+        getDayOfWeekToSelect: () => number){
+        const loadId = ++lastLoadId;
+        isLoading.value = true;
         try{
-            await wrappedFunction();
+            const loadedWeek = await loadWeekFunction();
+            if(loadId !== lastLoadId){ return; }
+            
+            currentWeek.value = UiTimeTrackingWeek.fromBackendModel(loadedWeek);
+            if(!trySelectDayByDayOfWeek(getDayOfWeekToSelect())){
+                selectedDay.value = currentWeek.value.monday;
+            }
+            selectedEntry.value = null;
         }finally {
-            isLoading.value = false;
+            if(loadId === lastLoadId){
+                isLoading.value = false;
+            }
         }
     }
 
@@ -389,15 +406,12 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         return array.indexOf(value) === index;
     }
     
-    // noinspection JSIgnoredPromiseFromCall
-    fetchInitialData();
-    
     return{
         currentWeek, 
-        selectedDay, selectedEntry,
+        selectedDay, selectedEntry, isLoading,
         dayTypeValues, entryTypeValues,
         selectMonday, selectTuesday, selectWednesday, selectThursday, selectFriday, selectSaturday, selectSunday,
-        fetchWeekBeforeThisWeek, fetchWeekAfterThisWeek,
+        loadCurrentWeek, loadWeek, resolveValidWeek, getWeekBeforeThisWeek, getWeekAfterThisWeek,
         availableTopicCategories, availableTopicNames, canCurrentTopicBeInvoiced,selectedEntryCategoryChanged,
         addNewEntry, copySelectedEntry, deleteSelectedEntry, copyEffortToEffortBilled,
         applyNewEntryCollection
