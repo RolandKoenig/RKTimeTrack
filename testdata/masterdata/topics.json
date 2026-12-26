@@ -62,17 +62,17 @@
     "budget": 30
   },
   {
-    "category": "Projekte",
+    "category": "Projects",
     "name": "2025-0003 Test project",
     "budget": null
   },
   {
-    "category": "Projekte",
+    "category": "Projects",
     "name": "2026-0001 Test project",
     "budget": null
   },
   {
-    "category": "Projekte",
+    "category": "Projects",
     "name": "2026-0005 Test project",
     "canBeInvoiced": true,
     "budget": null

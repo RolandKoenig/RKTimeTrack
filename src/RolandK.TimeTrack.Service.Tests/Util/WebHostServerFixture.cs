@@ -13,6 +13,7 @@ using RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter;
 using RolandK.TimeTrack.Application.Ports;
 using RolandK.TimeTrack.Application.State;
 using RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter.Testing;
+using RolandK.TimeTrack.Service.Options;
 using RolandK.TimeTrack.Service.Security.Services;
 using Serilog;
 using Xunit;
@@ -47,6 +48,8 @@ public class WebHostServerFixture : IDisposable
     public ICspNonceGenerator CspNonceGeneratorMock { get; } = Substitute.For<ICspNonceGenerator>();
 
     public TimeTrackApplicationState ApplicationState { get; } = new TimeTrackApplicationState();
+    
+    public UiOptions UiOptions { get; } = new();
     
     public ResettableFakeTimeProvider TimeProviderMock { get; } = new(_mockedStartTimestamp);
     
@@ -83,6 +86,8 @@ public class WebHostServerFixture : IDisposable
 
     public void Reset()
     {
+        this.UiOptions.TopicsPage.ProjectCategory = null;
+        
         if (_host == null) { return; }
         
         var fileBasedTimeTrackingRepositoryTestInterface = 
@@ -155,6 +160,7 @@ public class WebHostServerFixture : IDisposable
                 services.Replace(ServiceDescriptor.Singleton(TopicRepositoryMock));
                 services.Replace(ServiceDescriptor.Singleton<TimeProvider>(TimeProviderMock));
                 services.Replace(ServiceDescriptor.Singleton(ApplicationState));
+                services.Replace(ServiceDescriptor.Singleton(UiOptions));
                 services.Replace(ServiceDescriptor.Scoped<ICspNonceGenerator>(_ => CspNonceGeneratorMock));
             },
             loggerConfig =>

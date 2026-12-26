@@ -4,6 +4,7 @@ using RolandK.TimeTrack.ExportAdapter;
 using RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter;
 using RolandK.TimeTrack.Service.Api.Tests;
 using RolandK.TimeTrack.Service.Api.Ui;
+using RolandK.TimeTrack.Service.Options;
 using RolandK.TimeTrack.Service.BackgroundServices;
 using RolandK.TimeTrack.StaticTopicRepositoryAdapter;
 using RolandK.TimeTrack.Service.Mappings;
@@ -60,6 +61,11 @@ public static class Program
         builder.Services.AddStaticTopicRepositoryAdapter(
             options => builder.Configuration.Bind("StaticTopicRepository", options));
         builder.Services.AddTimeTrackingExportAdapter(builder.Configuration);
+        
+        // Add options for the UI
+        var uiOptions = new UiOptions();
+        builder.Configuration.Bind("UiOptions", uiOptions);
+        builder.Services.AddSingleton(uiOptions);
 
         // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
         builder.Services.AddEndpointsApiExplorer();

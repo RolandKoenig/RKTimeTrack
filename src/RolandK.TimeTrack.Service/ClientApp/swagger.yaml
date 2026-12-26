@@ -109,6 +109,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/ui/options:
+    get:
+      tags:
+        - UiOptionsApi
+      operationId: GetUiOptions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UiOptions'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/ui/week:
     get:
       tags:
@@ -352,6 +370,19 @@ components:
           type: integer
           format: int32
       additionalProperties: false
+    UiOptions:
+      type: object
+      properties:
+        topicsPage:
+          $ref: '#/components/schemas/UiTopicsPageOptions'
+      additionalProperties: false
+    UiTopicsPageOptions:
+      type: object
+      properties:
+        projectCategory:
+          type: string
+          nullable: true
+      additionalProperties: false
     UpdateDay_Request:
       type: object
       properties:
@@ -371,5 +402,6 @@ tags:
   - name: EntryApi
   - name: StateApi
   - name: TopicApi
+  - name: UiOptionsApi
   - name: WeekApi
   - name: YearApi
