@@ -320,10 +320,6 @@ components:
         budget:
           type: number
           nullable: true
-        startDate:
-          type: string
-          description: Date in format 'yyyy-mm-dd'
-          nullable: true
         endDate:
           type: string
           description: Date in format 'yyyy-mm-dd'

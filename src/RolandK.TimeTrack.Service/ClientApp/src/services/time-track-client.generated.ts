@@ -749,8 +749,6 @@ export class TimeTrackingTopic implements ITimeTrackingTopic {
     canBeInvoiced!: boolean;
     budget!: number | undefined;
     /** Date in format 'yyyy-mm-dd' */
-    startDate!: string | undefined;
-    /** Date in format 'yyyy-mm-dd' */
     endDate!: string | undefined;
 
     constructor(data?: ITimeTrackingTopic) {
@@ -768,7 +766,6 @@ export class TimeTrackingTopic implements ITimeTrackingTopic {
             this.name = _data["name"];
             this.canBeInvoiced = _data["canBeInvoiced"];
             this.budget = _data["budget"];
-            this.startDate = _data["startDate"];
             this.endDate = _data["endDate"];
         }
     }
@@ -786,7 +783,6 @@ export class TimeTrackingTopic implements ITimeTrackingTopic {
         data["name"] = this.name;
         data["canBeInvoiced"] = this.canBeInvoiced;
         data["budget"] = this.budget;
-        data["startDate"] = this.startDate;
         data["endDate"] = this.endDate;
         return data;
     }
@@ -804,8 +800,6 @@ export interface ITimeTrackingTopic {
     name: string | undefined;
     canBeInvoiced: boolean;
     budget: number | undefined;
-    /** Date in format 'yyyy-mm-dd' */
-    startDate: string | undefined;
     /** Date in format 'yyyy-mm-dd' */
     endDate: string | undefined;
 }

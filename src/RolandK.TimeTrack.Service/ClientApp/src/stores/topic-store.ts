@@ -12,10 +12,9 @@ export const useTopicStore = defineStore('topicStore', () => {
 
     function getTopicsVisibleAt(date: Date) {
         return topics.value.filter(topic => {
-            const startDate = topic.startDate ? new Date(topic.startDate) : null;
             const endDate = topic.endDate ? new Date(topic.endDate) : null;
 
-            return (!startDate || startDate <= date) && (!endDate || endDate >= date);
+            return !endDate || endDate >= date;
         });
     }
     

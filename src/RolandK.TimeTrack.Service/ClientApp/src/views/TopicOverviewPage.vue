@@ -77,9 +77,6 @@
         <Column field="budget"
                 header="Budget"
                 style="width: 10%"/>
-        <Column field="startDate"
-                header="Start Date"
-                style="width: 10%"/>
         <Column field="endDate"
                 header="End Date"
                 style="width: 10%"/>
