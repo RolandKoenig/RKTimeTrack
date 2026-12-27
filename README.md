@@ -4,12 +4,7 @@ A time tracking tool based on Vue.js / ASP.NET Core. It is meant for my personal
 a freelance software architect and for some technology focused demos.
 
 ## Data export
-The export writes JSON and Protocol Buffers files to the configured `ExportAdapter:ExportFileDataStore`.
-The protobuf file uses the configured `ExportAdapter:ExportFileName` with its extension replaced by
-`.pb` (for example, `export.json` produces `export.pb`); the configured JSON file name must not end
-in `.pb`. Both files contain the same version, export timestamp, and rows. The protobuf schema is
-[`time_tracking_export.proto`](src/RolandK.TimeTrack.ExportAdapter/ExportModel/time_tracking_export.proto);
-dates contain numeric year, month and day fields, day types are an enum, and hour values are doubles.
+Time tracking data is exported in JSON and Protocol Buffers formats.
 
 ## Screenshot
 ![RolandK TimeTrack](assets/screenshot_01.png)

@@ -6,39 +6,39 @@ option csharp_namespace = "RolandK.TimeTrack.ExportAdapter.Protobuf";
 
 import "google/protobuf/timestamp.proto";
 
-message ExportData {
+message ExportDaten {
   string version = 1;
   google.protobuf.Timestamp export_zeitstempel = 2;
-  repeated ExportDataRow rows = 3;
+  repeated ExportDatenZeile zeilen = 3;
 }
 
-message Date {
-  int32 year = 1;
-  int32 month = 2;
-  int32 day = 3;
+message Datum {
+  int32 jahr = 1;
+  int32 monat = 2;
+  int32 tag = 3;
 }
 
-enum DayType {
-  DAY_TYPE_UNSPECIFIED = 0;
-  DAY_TYPE_WORKING_DAY = 1;
-  DAY_TYPE_OWN_EDUCATION = 2;
-  DAY_TYPE_PUBLIC_HOLIDAY = 3;
-  DAY_TYPE_ILL = 4;
-  DAY_TYPE_TRAINING = 5;
-  DAY_TYPE_TRAINING_PREPARATION = 6;
-  DAY_TYPE_HOLIDAY = 7;
-  DAY_TYPE_COMPENSATORY_TIME_OFF = 8;
-  DAY_TYPE_WEEKEND = 9;
+enum TagTyp {
+  TAG_TYP_UNBEKANNT = 0;
+  TAG_TYP_ARBEITSTAG = 1;
+  TAG_TYP_EIGENE_FORTBILDUNG = 2;
+  TAG_TYP_FEIERTAG = 3;
+  TAG_TYP_KRANK = 4;
+  TAG_TYP_SCHULUNG = 5;
+  TAG_TYP_SCHULUNGSVORBEREITUNG = 6;
+  TAG_TYP_URLAUB = 7;
+  TAG_TYP_ZEITAUSGLEICH = 8;
+  TAG_TYP_WOCHENENDE = 9;
 }
 
-message ExportDataRow {
+message ExportDatenZeile {
   string kategorie = 1;
   string thema = 2;
-  Date datum = 3;
-  DayType tag_typ = 4;
+  Datum datum = 3;
+  TagTyp tag_typ = 4;
   string zeilen_typ = 5;
   double zeitaufwand = 6;
   double abgerechnet = 7;
-  double billing_multiplier = 8;
+  double abrechnungsmultiplikator = 8;
   string kommentar = 9;
 }

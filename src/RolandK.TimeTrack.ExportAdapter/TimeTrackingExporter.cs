@@ -139,7 +139,7 @@ public class TimeTrackingExporter : ITimeTrackingExporter
         ExportData exportData,
         CancellationToken cancellationToken)
     {
-        var protobufData = new Protobuf.ExportData
+        var protobufData = new Protobuf.ExportDaten
         {
             Version = exportData.Version,
             ExportZeitstempel = Timestamp.FromDateTimeOffset(exportData.ExportZeitstempel)
@@ -147,28 +147,28 @@ public class TimeTrackingExporter : ITimeTrackingExporter
         foreach (var row in exportData.Rows)
         {
             var date = DateOnly.ParseExact(row.Datum, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            protobufData.Rows.Add(new Protobuf.ExportDataRow
+            protobufData.Zeilen.Add(new Protobuf.ExportDatenZeile
             {
                 Kategorie = row.Kategorie,
                 Thema = row.Thema,
-                Datum = new Protobuf.Date { Year = date.Year, Month = date.Month, Day = date.Day },
+                Datum = new Protobuf.Datum { Jahr = date.Year, Monat = date.Month, Tag = date.Day },
                 TagTyp = row.TagTyp switch
                 {
-                    "" => Protobuf.DayType.WorkingDay,
-                    "BT" => Protobuf.DayType.OwnEducation,
-                    "FT" => Protobuf.DayType.PublicHoliday,
-                    "KT" => Protobuf.DayType.Ill,
-                    "ST" => Protobuf.DayType.Training,
-                    "SV" => Protobuf.DayType.TrainingPreparation,
-                    "UT" => Protobuf.DayType.Holiday,
-                    "ZA" => Protobuf.DayType.CompensatoryTimeOff,
-                    "WE" => Protobuf.DayType.Weekend,
+                    "" => Protobuf.TagTyp.Arbeitstag,
+                    "BT" => Protobuf.TagTyp.EigeneFortbildung,
+                    "FT" => Protobuf.TagTyp.Feiertag,
+                    "KT" => Protobuf.TagTyp.Krank,
+                    "ST" => Protobuf.TagTyp.Schulung,
+                    "SV" => Protobuf.TagTyp.Schulungsvorbereitung,
+                    "UT" => Protobuf.TagTyp.Urlaub,
+                    "ZA" => Protobuf.TagTyp.Zeitausgleich,
+                    "WE" => Protobuf.TagTyp.Wochenende,
                     _ => throw new InvalidOperationException($"Unknown export day type: {row.TagTyp}")
                 },
                 ZeilenTyp = row.ZeilenTyp,
                 Zeitaufwand = row.Zeitaufwand,
                 Abgerechnet = row.Abgerechnet,
-                BillingMultiplier = row.BillingMultiplier,
+                Abrechnungsmultiplikator = row.BillingMultiplier,
                 Kommentar = row.Kommentar
             });
         }
