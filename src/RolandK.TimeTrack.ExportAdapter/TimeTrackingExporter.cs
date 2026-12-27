@@ -148,10 +148,11 @@ public class TimeTrackingExporter : ITimeTrackingExporter
         foreach (var row in exportData.Rows)
         {
             var date = DateOnly.ParseExact(row.Datum, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            // Legacy data can contain null strings; proto3 strings use empty as their default.
             protobufData.Zeilen.Add(new Protobuf.ExportDatenZeile
             {
-                Kategorie = row.Kategorie,
-                Thema = row.Thema,
+                Kategorie = row.Kategorie ?? string.Empty,
+                Thema = row.Thema ?? string.Empty,
                 Datum = new Protobuf.Datum { Jahr = date.Year, Monat = date.Month, Tag = date.Day },
                 TagTyp = row.TagTyp switch
                 {
@@ -170,7 +171,7 @@ public class TimeTrackingExporter : ITimeTrackingExporter
                 Zeitaufwand = row.Zeitaufwand,
                 Abgerechnet = row.Abgerechnet,
                 Abrechnungsmultiplikator = row.BillingMultiplier,
-                Kommentar = row.Kommentar
+                Kommentar = row.Kommentar ?? string.Empty
             });
         }
 
