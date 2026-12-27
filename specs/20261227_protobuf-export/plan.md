@@ -16,12 +16,12 @@ export version, timestamp and mapped rows.
 
 - Keep the existing JSON format, configuration and export mapping unchanged.
 - Derive the protobuf file name by replacing the configured JSON file name's extension
-  with `.pb`: `export.json` produces `export.pb`. If the configured name already ends
-  in `.pb`, append `.pb` instead to avoid overwriting the JSON file.
+  with `.pb`: `export.json` produces `export.pb`. Assume the configured JSON file name
+  does not end in `.pb`.
 - Define the protobuf contract in a checked-in `.proto` file. Use `Google.Protobuf` for
   serialization and `Grpc.Tools` at build time to generate the C# message types.
-- Represent the timestamp as `google.protobuf.Timestamp`, dates as `yyyy-MM-dd` strings
-  and hour values as doubles, matching the existing export values.
+- Represent the timestamp as `google.protobuf.Timestamp`, dates as numeric year, month
+  and day fields, day types as an enum, and hour values as doubles.
 - Write the files sequentially using the same store and upload completion mechanism.
   Failures propagate; the two uploads are not a transactional operation.
 

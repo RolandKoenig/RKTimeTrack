@@ -12,11 +12,30 @@ message ExportData {
   repeated ExportDataRow rows = 3;
 }
 
+message Date {
+  int32 year = 1;
+  int32 month = 2;
+  int32 day = 3;
+}
+
+enum DayType {
+  DAY_TYPE_UNSPECIFIED = 0;
+  DAY_TYPE_WORKING_DAY = 1;
+  DAY_TYPE_OWN_EDUCATION = 2;
+  DAY_TYPE_PUBLIC_HOLIDAY = 3;
+  DAY_TYPE_ILL = 4;
+  DAY_TYPE_TRAINING = 5;
+  DAY_TYPE_TRAINING_PREPARATION = 6;
+  DAY_TYPE_HOLIDAY = 7;
+  DAY_TYPE_COMPENSATORY_TIME_OFF = 8;
+  DAY_TYPE_WEEKEND = 9;
+}
+
 message ExportDataRow {
   string kategorie = 1;
   string thema = 2;
-  string datum = 3;
-  string tag_typ = 4;
+  Date datum = 3;
+  DayType tag_typ = 4;
   string zeilen_typ = 5;
   double zeitaufwand = 6;
   double abgerechnet = 7;

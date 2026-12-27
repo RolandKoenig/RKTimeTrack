@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Google.Protobuf;
@@ -63,10 +64,6 @@ public class TimeTrackingExporter : ITimeTrackingExporter
             cancellationToken);
 
         var protobufFileName = Path.ChangeExtension(exportFileName, ".pb");
-        if (string.Equals(protobufFileName, exportFileName, StringComparison.OrdinalIgnoreCase))
-        {
-            protobufFileName = exportFileName + ".pb";
-        }
 
         await ExportProtobufAsync(
             protobufFileName,
@@ -149,12 +146,25 @@ public class TimeTrackingExporter : ITimeTrackingExporter
         };
         foreach (var row in exportData.Rows)
         {
+            var date = DateOnly.ParseExact(row.Datum, "yyyy-MM-dd", CultureInfo.InvariantCulture);
             protobufData.Rows.Add(new Protobuf.ExportDataRow
             {
                 Kategorie = row.Kategorie,
                 Thema = row.Thema,
-                Datum = row.Datum,
-                TagTyp = row.TagTyp,
+                Datum = new Protobuf.Date { Year = date.Year, Month = date.Month, Day = date.Day },
+                TagTyp = row.TagTyp switch
+                {
+                    "" => Protobuf.DayType.WorkingDay,
+                    "BT" => Protobuf.DayType.OwnEducation,
+                    "FT" => Protobuf.DayType.PublicHoliday,
+                    "KT" => Protobuf.DayType.Ill,
+                    "ST" => Protobuf.DayType.Training,
+                    "SV" => Protobuf.DayType.TrainingPreparation,
+                    "UT" => Protobuf.DayType.Holiday,
+                    "ZA" => Protobuf.DayType.CompensatoryTimeOff,
+                    "WE" => Protobuf.DayType.Weekend,
+                    _ => throw new InvalidOperationException($"Unknown export day type: {row.TagTyp}")
+                },
                 ZeilenTyp = row.ZeilenTyp,
                 Zeitaufwand = row.Zeitaufwand,
                 Abgerechnet = row.Abgerechnet,
