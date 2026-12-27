@@ -148,7 +148,6 @@ public class TimeTrackingExporter : ITimeTrackingExporter
         foreach (var row in exportData.Rows)
         {
             var date = DateOnly.ParseExact(row.Datum, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            // Legacy data can contain null strings; proto3 strings use empty as their default.
             protobufData.Zeilen.Add(new Protobuf.ExportDatenZeile
             {
                 Kategorie = row.Kategorie ?? string.Empty,
