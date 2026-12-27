@@ -88,6 +88,58 @@ public class TimeTrackingExporterTests
     }
 
     [Theory]
+    [InlineData(null, "Topic", "Description")]
+    [InlineData("Category", null, "Description")]
+    [InlineData("Category", "Topic", null)]
+    [InlineData(null, null, null)]
+    public async Task Exports_null_strings_as_protobuf_defaults(string? category, string? topic, string? description)
+    {
+        var directory = Directory.CreateTempSubdirectory("timetrack-export-");
+        try
+        {
+            var exporter = new TimeTrackingExporter(
+                NullLogger<TimeTrackingExporter>.Instance,
+                Options.Create(new ExportAdapterOptions
+                {
+                    ExportFileName = "export.json",
+                    ExportFileDataStore = new FileDataStoreOptions
+                    {
+                        Type = FileDataStoreType.FileSystem,
+                        FileSystemRootPath = directory.FullName
+                    }
+                }),
+                TimeProvider.System);
+            var day = new TimeTrackingDay(
+                DateOnly.FromDateTime(DateTime.UtcNow),
+                TimeTrackingDayType.WorkingDay,
+                [new TimeTrackingEntry(new TimeTrackingTopicReference(category!, topic!), 2.5,
+                    description: description!)]);
+
+            await exporter.ExportAsync([day], TestContext.Current.CancellationToken);
+
+            var json = JsonSerializer.Deserialize<ExportData>(
+                await File.ReadAllTextAsync(Path.Combine(directory.FullName, "export.json"), TestContext.Current.CancellationToken),
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            Assert.NotNull(json);
+            var jsonRow = Assert.Single(json.Rows);
+            Assert.Equal(category, jsonRow.Kategorie);
+            Assert.Equal(topic, jsonRow.Thema);
+            Assert.Equal(description, jsonRow.Kommentar);
+            var protobuf = Protobuf.ExportDaten.Parser.ParseFrom(
+                await File.ReadAllBytesAsync(Path.Combine(directory.FullName, "export.pb"), TestContext.Current.CancellationToken));
+            var protobufRow = Assert.Single(protobuf.Zeilen);
+            Assert.Equal(category ?? "", protobufRow.Kategorie);
+            Assert.Equal(topic ?? "", protobufRow.Thema);
+            Assert.Equal(description ?? "", protobufRow.Kommentar);
+            Assert.Equal(2.5, protobufRow.Zeitaufwand);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
     [InlineData(TimeTrackingDayType.WorkingDay, Protobuf.TagTyp.Arbeitstag)]
     [InlineData(TimeTrackingDayType.OwnEducation, Protobuf.TagTyp.EigeneFortbildung)]
     [InlineData(TimeTrackingDayType.PublicHoliday, Protobuf.TagTyp.Feiertag)]
