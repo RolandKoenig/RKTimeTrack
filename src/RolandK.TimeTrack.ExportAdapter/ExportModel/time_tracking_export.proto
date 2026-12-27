@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package rolandk.timetrack.export;
 
-option csharp_namespace = "RolandK.TimeTrack.ExportAdapter.Protobuf";
+option csharp_namespace = "RolandK.TimeTrack.Export";
 
 import "google/protobuf/timestamp.proto";
 

@@ -6,6 +6,7 @@ using RolandK.RemoteFileStorage;
 using RolandK.TimeTrack.Application.Models;
 using RolandK.TimeTrack.ExportAdapter.ExportModel;
 using Xunit;
+using Protobuf = RolandK.TimeTrack.Export;
 
 namespace RolandK.TimeTrack.ExportAdapter.Tests;
 

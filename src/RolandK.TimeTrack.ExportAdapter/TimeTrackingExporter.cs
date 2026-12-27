@@ -9,6 +9,7 @@ using RolandK.RemoteFileStorage;
 using RolandK.TimeTrack.Application.Models;
 using RolandK.TimeTrack.Application.Ports;
 using RolandK.TimeTrack.ExportAdapter.ExportModel;
+using Protobuf = RolandK.TimeTrack.Export;
 
 namespace RolandK.TimeTrack.ExportAdapter;
 
