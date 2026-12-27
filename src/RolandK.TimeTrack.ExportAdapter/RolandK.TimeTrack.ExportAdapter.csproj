@@ -11,9 +11,15 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Google.Protobuf" Version="3.37.1" />
+        <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
         <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
         <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.16" />
         <PackageReference Include="RolandK.RemoteFileStorage" Version="1.0.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Protobuf Include="ExportModel\time_tracking_export.proto" GrpcServices="None" />
     </ItemGroup>
     
 </Project>

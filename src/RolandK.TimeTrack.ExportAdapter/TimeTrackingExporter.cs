@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Google.Protobuf;
+using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RolandK.RemoteFileStorage;
@@ -54,8 +56,20 @@ public class TimeTrackingExporter : ITimeTrackingExporter
             DateTimeOffset.UtcNow,
             exportRows);
         
-        await ExportRowsAsync(
+        await ExportJsonAsync(
             exportFileName,
+            exportDataStore,
+            exportData,
+            cancellationToken);
+
+        var protobufFileName = Path.ChangeExtension(exportFileName, ".pb");
+        if (string.Equals(protobufFileName, exportFileName, StringComparison.OrdinalIgnoreCase))
+        {
+            protobufFileName = exportFileName + ".pb";
+        }
+
+        await ExportProtobufAsync(
+            protobufFileName,
             exportDataStore,
             exportData,
             cancellationToken);
@@ -102,7 +116,7 @@ public class TimeTrackingExporter : ITimeTrackingExporter
         return rowCount;
     }
 
-    private async Task ExportRowsAsync(
+    private async Task ExportJsonAsync(
         string exportFileName,
         IFileDataStore exportFileStorage,
         ExportData exportData,
@@ -120,7 +134,38 @@ public class TimeTrackingExporter : ITimeTrackingExporter
             serializerOptions, 
             cancellationToken);
         await uploadUtil.CompleteUploadAsync(cancellationToken);
-        
-        await Task.CompletedTask;
+    }
+
+    private static async Task ExportProtobufAsync(
+        string exportFileName,
+        IFileDataStore exportFileStorage,
+        ExportData exportData,
+        CancellationToken cancellationToken)
+    {
+        var protobufData = new Protobuf.ExportData
+        {
+            Version = exportData.Version,
+            ExportZeitstempel = Timestamp.FromDateTimeOffset(exportData.ExportZeitstempel)
+        };
+        foreach (var row in exportData.Rows)
+        {
+            protobufData.Rows.Add(new Protobuf.ExportDataRow
+            {
+                Kategorie = row.Kategorie,
+                Thema = row.Thema,
+                Datum = row.Datum,
+                TagTyp = row.TagTyp,
+                ZeilenTyp = row.ZeilenTyp,
+                Zeitaufwand = row.Zeitaufwand,
+                Abgerechnet = row.Abgerechnet,
+                BillingMultiplier = row.BillingMultiplier,
+                Kommentar = row.Kommentar
+            });
+        }
+
+        await using var uploadUtil = await exportFileStorage.UploadFileAsync(
+            exportFileName, cancellationToken);
+        await uploadUtil.OutStream.WriteAsync(protobufData.ToByteArray(), cancellationToken);
+        await uploadUtil.CompleteUploadAsync(cancellationToken);
     }
 }

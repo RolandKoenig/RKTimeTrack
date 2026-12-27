@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package rolandk.timetrack.export;
+
+option csharp_namespace = "RolandK.TimeTrack.ExportAdapter.Protobuf";
+
+import "google/protobuf/timestamp.proto";
+
+message ExportData {
+  string version = 1;
+  google.protobuf.Timestamp export_zeitstempel = 2;
+  repeated ExportDataRow rows = 3;
+}
+
+message ExportDataRow {
+  string kategorie = 1;
+  string thema = 2;
+  string datum = 3;
+  string tag_typ = 4;
+  string zeilen_typ = 5;
+  double zeitaufwand = 6;
+  double abgerechnet = 7;
+  double billing_multiplier = 8;
+  string kommentar = 9;
+}
