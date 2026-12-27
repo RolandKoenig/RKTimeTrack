@@ -1,11 +1,15 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Google.Protobuf;
+using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RolandK.RemoteFileStorage;
 using RolandK.TimeTrack.Application.Models;
 using RolandK.TimeTrack.Application.Ports;
 using RolandK.TimeTrack.ExportAdapter.ExportModel;
+using Protobuf = RolandK.TimeTrack.Export;
 
 namespace RolandK.TimeTrack.ExportAdapter;
 
@@ -54,8 +58,16 @@ public class TimeTrackingExporter : ITimeTrackingExporter
             DateTimeOffset.UtcNow,
             exportRows);
         
-        await ExportRowsAsync(
+        await ExportJsonAsync(
             exportFileName,
+            exportDataStore,
+            exportData,
+            cancellationToken);
+
+        var protobufFileName = Path.ChangeExtension(exportFileName, ".pb");
+
+        await ExportProtobufAsync(
+            protobufFileName,
             exportDataStore,
             exportData,
             cancellationToken);
@@ -102,7 +114,7 @@ public class TimeTrackingExporter : ITimeTrackingExporter
         return rowCount;
     }
 
-    private async Task ExportRowsAsync(
+    private async Task ExportJsonAsync(
         string exportFileName,
         IFileDataStore exportFileStorage,
         ExportData exportData,
@@ -120,7 +132,51 @@ public class TimeTrackingExporter : ITimeTrackingExporter
             serializerOptions, 
             cancellationToken);
         await uploadUtil.CompleteUploadAsync(cancellationToken);
-        
-        await Task.CompletedTask;
+    }
+
+    private static async Task ExportProtobufAsync(
+        string exportFileName,
+        IFileDataStore exportFileStorage,
+        ExportData exportData,
+        CancellationToken cancellationToken)
+    {
+        var protobufData = new Protobuf.ExportDaten
+        {
+            Version = exportData.Version,
+            ExportZeitstempel = Timestamp.FromDateTimeOffset(exportData.ExportZeitstempel)
+        };
+        foreach (var row in exportData.Rows)
+        {
+            var date = DateOnly.ParseExact(row.Datum, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            protobufData.Zeilen.Add(new Protobuf.ExportDatenZeile
+            {
+                Kategorie = row.Kategorie,
+                Thema = row.Thema,
+                Datum = new Protobuf.Datum { Jahr = date.Year, Monat = date.Month, Tag = date.Day },
+                TagTyp = row.TagTyp switch
+                {
+                    "" => Protobuf.TagTyp.Arbeitstag,
+                    "BT" => Protobuf.TagTyp.EigeneFortbildung,
+                    "FT" => Protobuf.TagTyp.Feiertag,
+                    "KT" => Protobuf.TagTyp.Krank,
+                    "ST" => Protobuf.TagTyp.Schulung,
+                    "SV" => Protobuf.TagTyp.Schulungsvorbereitung,
+                    "UT" => Protobuf.TagTyp.Urlaub,
+                    "ZA" => Protobuf.TagTyp.Zeitausgleich,
+                    "WE" => Protobuf.TagTyp.Wochenende,
+                    _ => throw new InvalidOperationException($"Unknown export day type: {row.TagTyp}")
+                },
+                ZeilenTyp = row.ZeilenTyp,
+                Zeitaufwand = row.Zeitaufwand,
+                Abgerechnet = row.Abgerechnet,
+                Abrechnungsmultiplikator = row.BillingMultiplier,
+                Kommentar = row.Kommentar
+            });
+        }
+
+        await using var uploadUtil = await exportFileStorage.UploadFileAsync(
+            exportFileName, cancellationToken);
+        await uploadUtil.OutStream.WriteAsync(protobufData.ToByteArray(), cancellationToken);
+        await uploadUtil.CompleteUploadAsync(cancellationToken);
     }
 }

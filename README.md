@@ -3,6 +3,9 @@
 A time tracking tool based on Vue.js / ASP.NET Core. It is meant for my personal use as
 a freelance software architect and for some technology focused demos.
 
+## Data export
+Time tracking data is exported in JSON and Protocol Buffers formats.
+
 ## Screenshot
 ![RolandK TimeTrack](assets/screenshot_01.png)
 
