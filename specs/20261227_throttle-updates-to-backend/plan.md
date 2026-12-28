@@ -38,11 +38,22 @@ Frontend changes (category, name, effort, description, ...) currently trigger an
 1. **Scope**: ALL changes that currently trigger `updateDay` are throttled (category,
    name, effort, description, but also day type, billed effort, billing multiplier,
    adding/deleting/copying entries) - one consistent mechanism via the existing deep watch.
-2. **Flush ordering**: On day/week/page change, a pending update is sent immediately and
-   navigation waits for it to complete before fetching the new week / leaving the page.
+2. **Flush ordering**: On day/week/page change, a pending update is sent immediately. For
+   week/page changes, navigation waits for it to complete before fetching the new week /
+   leaving the page (day change: see decision 4).
    The UI never shows stale data overwriting unsaved changes.
 3. **Overlapping updates**: Updates are serialized through a promise chain, so the backend
    always ends up with the latest state (no out-of-order overwrites).
+4. **Day change does not wait**: On day change the pending update is triggered immediately
+   (fire-and-forget) and the day is switched instantly. Week/page changes still await the
+   flush (prevents the following week fetch from overtaking the update).
+5. **Tab close / reload**: Pending updates are flushed on `pagehide` and
+   `visibilitychange` (hidden) using `fetch` with `keepalive: true`; a `beforeunload`
+   warning is shown while an update is pending or in flight.
+6. **Testing**: Exact timing logic is unit tested with Vitest fake timers; Playwright covers
+   flush behavior and loose debounce/cap smoke tests. Update calls are counted in
+   Playwright via `page.Request` (no production code changes for counting).
+7. **No "unsaved changes" indicator** in the UI (out of scope).
 
 ## Implementation steps
 
@@ -91,55 +102,70 @@ update always carries the latest valid state at the time it was scheduled.
 
 Expose `flushPendingUpdate` from the store's return object.
 
-### Step 2: Flush on day change
+Additionally track in-flight updates (e.g. counter or `hasUnsavedChanges()` helper that
+returns true while `pendingSnapshot` is set or a send is running) for the `beforeunload`
+warning (Step 4).
 
-Make `selectMonday`...`selectSunday` async and `await flushPendingUpdate()` before
-switching `selectedDay`. This sends a pending update for the previously selected day
-immediately, before the user starts editing another day.
+### Step 2: Flush on day change (fire-and-forget)
 
-### Step 3: Flush on week/page change via router guard
+In `selectMonday`...`selectSunday` call `flushPendingUpdate()` without awaiting it
+(`void flushPendingUpdate()`), then switch `selectedDay` immediately. The functions stay
+synchronous. Consistency is guaranteed by the snapshot + serialization chain.
 
-Add a `router.beforeEach` guard in `src/router/index.ts`:
+### Step 3: Flush on week/page change via route guards in `TimeTrackingPage.vue`
 
-- If `from.name` is `TimeTracking` or `TimeTrackingWeek` (i.e. the user leaves a time
-  tracking route - covers week navigation via `WeekDaySelectionView`, browser
-  back/forward, and page changes to `/topics`): `await useTimeTrackingStore().flushPendingUpdate()`
-  before the navigation is confirmed.
-- Because guards run before the route object updates, this flush strictly precedes
-  `fetchWeekFromRoute()` in `TimeTrackingPage.vue`, guaranteeing the backend has the
-  update before the new week is fetched.
-- Pinia 3.0.4 is installed before the router in `main.ts` and supports `inject()` in
-  setup stores with app context, so `useTimeTrackingStore()` (which injects
-  `TimeTrackClient`) works inside the guard. No import cycle: the store does not
-  import the router.
+Use `onBeforeRouteUpdate` (week change, browser back/forward between weeks, `/` <->
+`/timetracking/...`) and `onBeforeRouteLeave` (page change, e.g. to `/topics`) in
+`TimeTrackingPage.vue`; both `await timeTrackingStore.flushPendingUpdate()`.
 
-### Step 4: Test infrastructure - count update calls
+- Guards run before the route object updates, so the flush strictly precedes
+  `fetchWeekFromRoute()`, guaranteeing the backend has the update before the new week is
+  fetched.
+- Keeps the router module free of store dependencies (no global `beforeEach` needed).
 
-Extend `IFileBasedTimeTrackingRepositoryTestInterface` (in
-`RolandK.TimeTrack.FileBasedTimeTrackingRepositoryAdapter.Testing`) with an update
-call counter, e.g. `int GetUpdateCallCount()`, incremented by the file-based
-repository adapter on every `UpdateDayAsync` call and reset in `ResetRepository()`.
-This enables precise assertions ("exactly one update after a burst of edits") in
-Playwright tests instead of timing-based guesses.
+### Step 4: Flush on tab close / reload
+
+- `main.ts`: pass a custom `http` object to `new TimeTrackClient(undefined, http)` whose
+  `fetch` delegates to `window.fetch` with `keepalive: true` added to the `RequestInit`.
+  This lets the browser complete the request while the page unloads. The generated
+  client is not touched. (Keepalive body limit is 64 KiB - one day is far below that.)
+- Register listeners (in the store or `App.vue`):
+  - `pagehide` and `visibilitychange` (when `document.visibilityState === 'hidden'`):
+    call `flushPendingUpdate()` (fire-and-forget).
+  - `beforeunload`: if an update is pending or in flight, call `event.preventDefault()`
+    so the browser shows its leave-page confirmation.
 
 ### Step 5: Tests
 
-New Playwright UI test file
-`src/RolandK.TimeTrack.Service.Tests/UiTests/TimeTrackingPage_ThrottledUpdateTests.cs`:
+**Vitest unit tests** for the store throttle logic
+(`ClientApp/src/stores/__tests__/time-tracking-store.throttle.spec.ts` or similar), using
+`vi.useFakeTimers()` and a mocked `TimeTrackClient`:
 
-1. **Debounce**: perform several edits (category, name, effort, description) in rapid
-   succession (< 1 s apart) -> exactly 1 update call, arriving ~1 s after the last
-   edit; stored data contains all edits.
-2. **Maximum wait**: perform edits continuously over > 5 s (e.g. click the effort
-   spin button every ~800 ms for 6 s) -> an update is fired at ~5 s despite no 1 s
-   quiet period; edits after the cap start a new burst.
-3. **Day change flush**: edit, then select another day -> the pending update is sent
-   immediately (update call count increases without waiting 1 s) and the previously
-   edited day's data is stored correctly.
-4. **Week change flush**: edit, then navigate one week back/forward -> the pending
-   update completes before the new week is displayed; stored data is correct.
-5. **Page change flush**: edit, then navigate to the Topics page -> the pending
-   update is sent.
+1. Single change -> no call before 1000 ms, exactly one call at 1000 ms.
+2. Changes every 500 ms -> timer is reset, one call 1000 ms after the last change.
+3. Continuous changes (e.g. every 800 ms) -> call at exactly 5000 ms after the first
+   change; following changes start a new burst.
+4. Edge case: change at 4900 ms -> call at 5000 ms (not 5900 ms).
+5. Invalid change (negative effort) -> last valid snapshot is sent.
+6. `flushPendingUpdate()` sends immediately and clears the timer; no-op without pending
+   changes.
+7. Serialization: second update is only sent after the first one resolved; a failing
+   update shows the toast and does not break the chain.
+
+**Playwright UI tests** in
+`src/RolandK.TimeTrack.Service.Tests/UiTests/TimeTrackingPage_ThrottledUpdateTests.cs`.
+Count update calls via `page.Request` events filtered on `POST /api/ui/day` (no C#
+counter in the repository adapter):
+
+1. **Debounce (smoke)**: several rapid edits (category, name, effort, description) ->
+   exactly 1 update request; stored data contains all edits.
+2. **Maximum wait (smoke)**: edits continuously over > 5 s -> at least one update request
+   before the edits stop (loose timing assertions).
+3. **Day change flush**: edit, then select another day -> update request is sent without
+   waiting for the debounce; the previously edited day is stored correctly.
+4. **Week change flush**: edit, then navigate one week back/forward -> update is stored
+   before the new week is displayed.
+5. **Page change flush**: edit, then navigate to the Topics page -> update is stored.
 
 Adjust existing UI tests where the 1 s debounce exceeds the current polling budget
 (~2 s via `TryXTimesAsync(times: 200, delay: 10ms)`), e.g. in
