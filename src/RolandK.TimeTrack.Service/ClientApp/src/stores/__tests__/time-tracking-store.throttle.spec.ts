@@ -38,6 +38,7 @@ function createWeek(): TimeTrackingWeek {
 
 describe('time-tracking-store throttled updates', () => {
     let updateDay: ReturnType<typeof vi.fn>;
+    let getWeek: ReturnType<typeof vi.fn>;
     let store: ReturnType<typeof useTimeTrackingStore>;
 
     beforeEach(async () => {
@@ -45,11 +46,12 @@ describe('time-tracking-store throttled updates', () => {
         toastAdd.mockReset();
 
         updateDay = vi.fn((request: UpdateDay_Request) => Promise.resolve(new TimeTrackingDay(request)));
+        getWeek = vi.fn(() => Promise.resolve(createWeek()));
         const clientMock = {
             updateDay: updateDay,
             getAllTopics: vi.fn(() => Promise.resolve([])),
             getCurrentWeek: vi.fn(() => Promise.resolve(createWeek())),
-            getWeek: vi.fn(() => Promise.resolve(createWeek()))
+            getWeek: getWeek
         };
 
         const app = createApp({});
@@ -65,6 +67,7 @@ describe('time-tracking-store throttled updates', () => {
     });
 
     afterEach(() => {
+        store.$dispose(); // <-- Removes window / document listeners of the store
         vi.useRealTimers();
     });
 
@@ -225,6 +228,87 @@ describe('time-tracking-store throttled updates', () => {
         expect(updateDay).toHaveBeenCalledTimes(2);
         expect(lastSentDescription()).toBe('B');
         expect(store.hasUnsavedChanges()).toBe(false);
+    });
+
+    it('sends a pending change of another day before scheduling the new change', async () => {
+        await changeDescription('Monday');
+
+        // Another day is changed without the select functions (e.g. a day of a newly loaded week)
+        store.selectedDay = store.currentWeek!.tuesday;
+        store.selectedEntry = null;
+        await nextTick();
+        await changeDescription('Tuesday');
+
+        expect(updateDay).toHaveBeenCalledTimes(1);
+        const firstRequest = updateDay.mock.calls[0]![0] as UpdateDay_Request;
+        expect(firstRequest.date).toBe('2024-12-16');
+        expect(lastSentDescription()).toBe('Monday');
+
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(updateDay).toHaveBeenCalledTimes(2);
+        const secondRequest = updateDay.mock.calls[1]![0] as UpdateDay_Request;
+        expect(secondRequest.date).toBe('2024-12-17');
+        expect(lastSentDescription()).toBe('Tuesday');
+    });
+
+    it('sends the pending update before fetching a week', async () => {
+        await changeDescription('A');
+
+        await store.fetchWeek(2024, 52);
+
+        expect(updateDay).toHaveBeenCalledTimes(1);
+        expect(getWeek).toHaveBeenCalledTimes(1);
+        expect(updateDay.mock.invocationCallOrder[0]!)
+            .toBeLessThan(getWeek.mock.invocationCallOrder[0]!);
+    });
+
+    it('does not fetch the week before the pending update is completed', async () => {
+        const deferreds: Deferred[] = [];
+        updateDay.mockImplementation(() => new Promise<void>((resolve, reject) => {
+            deferreds.push({ resolve, reject });
+        }));
+        await changeDescription('A');
+
+        const fetchPromise = store.fetchWeek(2024, 52);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(updateDay).toHaveBeenCalledTimes(1);
+        expect(getWeek).not.toHaveBeenCalled();
+
+        deferreds[0]!.resolve();
+        await fetchPromise;
+        expect(getWeek).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends the pending update on beforeunload without asking the user', async () => {
+        await changeDescription('A');
+
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+
+        expect(updateDay).toHaveBeenCalledTimes(1); // <-- Request is started synchronously
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('asks the user on beforeunload when an update is queued behind another one', async () => {
+        updateDay.mockImplementation(() => new Promise<void>(() => { /* never completes */ }));
+        await changeDescription('A');
+        void store.flushPendingUpdate();
+        await changeDescription('B');
+
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+
+        expect(updateDay).toHaveBeenCalledTimes(1);
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('removes its listeners when disposed', async () => {
+        await changeDescription('A');
+        store.$dispose();
+
+        window.dispatchEvent(new Event('pagehide'));
+
+        expect(updateDay).not.toHaveBeenCalled();
     });
 });
 

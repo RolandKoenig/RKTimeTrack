@@ -5,7 +5,7 @@
   import DayEntryEditView from "./timetracking/DayEntryEditView.vue";
   import DayProjectOverviewView from "@/views/timetracking/DayProjectOverviewView.vue";
   import {computed, watch} from "vue";
-  import {onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter} from "vue-router";
+  import {onBeforeRouteLeave, useRoute, useRouter} from "vue-router";
   import {parseRouteNumber} from "@/util/week-navigation-util";
   import WeekSummaryRowView from "@/views/timetracking/WeekSummaryRowView.vue";
   
@@ -87,7 +87,6 @@
   }
   
   // Send pending updates before another week is fetched or the page is left
-  onBeforeRouteUpdate(() => timeTrackingStore.flushPendingUpdate());
   onBeforeRouteLeave(() => timeTrackingStore.flushPendingUpdate());
   
   watch(

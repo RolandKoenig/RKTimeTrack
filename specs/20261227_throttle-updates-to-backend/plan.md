@@ -196,3 +196,14 @@ least ~3-4 s.
   timestamps would never advance there. The behavior is the same: a change at 4.9 s still fires at 5.0 s.
 - Playwright flush tests pause the browser timers (`page.Clock.PauseAtAsync`), so the debounce cannot fire
   and only the flush can have sent the update. The debounce test drives the clock with `RunForAsync`.
+- Review follow-up:
+  - `wrapWeekFetchCall` awaits `flushPendingUpdate()` before every week fetch, so week changes don't depend
+    on router hooks. `TimeTrackingPage.vue` only keeps `onBeforeRouteLeave` for page changes (vue-router moves
+    the guards to the new route record when the page component is reused between `/` and `/timetracking/...`).
+  - `scheduleUpdate` sends a pending update of another day first, so one day's change can never replace
+    another's (e.g. edits during a week load).
+  - An update is started synchronously when no other update is running. `beforeunload` only asks the user
+    when an update is queued behind another one (those can't be sent after unload); started requests are
+    completed by the browser via `keepalive`.
+  - `keepalive` is only used for `POST /api/ui/day` (browser limit of ~64 KiB for keepalive request bodies).
+  - Store listeners are removed via `onScopeDispose` (`store.$dispose()`).

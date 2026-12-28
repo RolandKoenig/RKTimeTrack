@@ -3,6 +3,7 @@ using Microsoft.Playwright;
 using NSubstitute;
 using RolandK.TimeTrack.Application.Models;
 using RolandK.TimeTrack.Application.Ports;
+using RolandK.TimeTrack.Application.Util;
 using RolandK.TimeTrack.Service.Tests.Util;
 using Xunit;
 
@@ -21,6 +22,7 @@ public class TimeTrackingPage_ThrottledUpdateTests
     private const int MOCKED_YEAR = 2024;
     private const int MOCKED_WEEK = 51;
     private static readonly DateOnly MONDAY = new(2024, 12, 16);
+    private static readonly DateOnly MONDAY_NEXT_WEEK = new(2024, 12, 23);
 
     private readonly WebHostServerFixture _server;
 
@@ -51,15 +53,16 @@ public class TimeTrackingPage_ThrottledUpdateTests
         await ExpectWeekHeadingAsync(playwrightSession, MOCKED_YEAR, MOCKED_WEEK);
         var updateCounter = new UpdateRequestCounter(page);
 
-        // Act
+        // Act: Browser timers are controlled manually from here on (independent of the speed of the test agent)
+        await PauseBrowserTimersAsync(page);
         await page.GetByText("New Entry").ClickAsync();
         await page.Locator("#selected-entry-topic-category").GetByRole(AriaRole.Combobox).ClickAsync();
         await page.GetByLabel("TestCategory1").ClickAsync();
         await page.Locator("#selected-entry-topic-name").GetByRole(AriaRole.Combobox).ClickAsync();
         await page.GetByLabel("Topic1").ClickAsync();
         await page.Locator("#current-row-effort button").First.ClickAsync();
-        await page.GetByLabel("Description").PressSequentiallyAsync(
-            "Test", new LocatorPressSequentiallyOptions() { Delay = 50 });
+        await page.GetByLabel("Description").PressSequentiallyAsync("Test");
+        await page.Clock.RunForAsync(1000);
 
         // Assert
         await TestUtil.TryXTimesAsync(
@@ -208,6 +211,54 @@ public class TimeTrackingPage_ThrottledUpdateTests
         Assert.Equal("Page change", storedDay.Entries[0].Description);
     }
 
+    [Fact]
+    public async Task Pending_update_is_sent_before_second_week_change()
+    {
+        // Arrange: First week change moves from / to /timetracking/{year}/{week}
+        await using var playwrightSession = await _server.StartPlaywrightSessionOnRootPageAsync();
+        var page = playwrightSession.Page;
+        await ExpectWeekHeadingAsync(playwrightSession, MOCKED_YEAR, MOCKED_WEEK);
+        await page.Locator("#go_one_week_forward").ClickAsync();
+        await ExpectWeekHeadingAsync(playwrightSession, MOCKED_YEAR, MOCKED_WEEK + 1);
+        await page.GetByText("New Entry").ClickAsync();
+        await WaitForStoredDescriptionAsync(MONDAY_NEXT_WEEK, string.Empty);
+
+        // Act
+        await page.GetByLabel("Description").FillAsync("Second week change");
+        await PauseBrowserTimersAsync(page); // <-- Debounce timer can't fire anymore
+        await page.Locator("#go_one_week_forward").ClickAsync();
+        await ExpectWeekHeadingAsync(playwrightSession, MOCKED_YEAR + 1, 1);
+
+        // Assert: Update was stored before the new week was displayed
+        var storedDay = await GetStoredDayAsync(MONDAY_NEXT_WEEK);
+        Assert.Single(storedDay.Entries);
+        Assert.Equal("Second week change", storedDay.Entries[0].Description);
+    }
+
+    [Fact]
+    public async Task Pending_update_is_sent_before_page_change_after_week_change()
+    {
+        // Arrange: Week change moves from / to /timetracking/{year}/{week}
+        await using var playwrightSession = await _server.StartPlaywrightSessionOnRootPageAsync();
+        var page = playwrightSession.Page;
+        await ExpectWeekHeadingAsync(playwrightSession, MOCKED_YEAR, MOCKED_WEEK);
+        await page.Locator("#go_one_week_forward").ClickAsync();
+        await ExpectWeekHeadingAsync(playwrightSession, MOCKED_YEAR, MOCKED_WEEK + 1);
+        await page.GetByText("New Entry").ClickAsync();
+        await WaitForStoredDescriptionAsync(MONDAY_NEXT_WEEK, string.Empty);
+
+        // Act
+        await page.GetByLabel("Description").FillAsync("Page change");
+        await PauseBrowserTimersAsync(page); // <-- Debounce timer can't fire anymore
+        await page.GetByRole(AriaRole.Link, new PageGetByRoleOptions() { Name = "Topics" }).ClickAsync();
+        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions() { Name = "Topics" }).WaitForAsync();
+
+        // Assert: Update was stored before the page was left
+        var storedDay = await GetStoredDayAsync(MONDAY_NEXT_WEEK);
+        Assert.Single(storedDay.Entries);
+        Assert.Equal("Page change", storedDay.Entries[0].Description);
+    }
+
     /// <summary>
     /// Stops all timers in the browser (setTimeout etc.), so the debounce timer can't trigger an update.
     /// </summary>
@@ -233,7 +284,12 @@ public class TimeTrackingPage_ThrottledUpdateTests
     private async Task<TimeTrackingDay> GetStoredDayAsync(DateOnly date)
     {
         var repository = _server.Services.GetRequiredService<ITimeTrackingRepository>();
-        var week = await repository.GetWeekAsync(MOCKED_YEAR, MOCKED_WEEK, CancellationToken.None);
+        
+        var year = date.Year;
+        var weekNumber = GermanCalendarWeekUtil.GetCalendarWeek(date, out var nextYear);
+        if (nextYear) { year++; }
+        
+        var week = await repository.GetWeekAsync(year, weekNumber, CancellationToken.None);
         return week.GetAllDays().First(x => x.Date == date);
     }
 

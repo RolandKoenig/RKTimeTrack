@@ -1,4 +1,4 @@
-﻿import {ref, type Ref, inject, computed, watch} from 'vue'
+﻿import {ref, type Ref, inject, computed, watch, onScopeDispose} from 'vue'
 import {defineStore} from 'pinia'
 import {
     TimeTrackClient,
@@ -34,7 +34,8 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     let maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
     let updateChain: Promise<void> = Promise.resolve();
-    let runningUpdateCount = 0;
+    let unfinishedUpdateCount = 0; // Updates queued or currently being sent
+    let queuedUpdateCount = 0; // Updates waiting for another update to finish
     
     const currentWeek: Ref<UiTimeTrackingWeek | null> = ref(null);
     const selectedDay: Ref<UiTimeTrackingDay | null> = ref(null);
@@ -115,12 +116,28 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         }, {
             deep: true
         });
+
+    // Try to ensure debounced updates are sent when page closes / changes
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    onScopeDispose(() => {
+        window.removeEventListener('pagehide', onPageHide);
+        window.removeEventListener('beforeunload', onBeforeUnload);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        clearUpdateTimers();
+    });
     
     /**
      * Schedules an update of the given day. The update is sent UPDATE_DEBOUNCE_MILLISECONDS after the last change,
      * but at most UPDATE_MAX_WAIT_MILLISECONDS after the first change of the current burst of changes.
      */
     function scheduleUpdate(day: UiTimeTrackingDay){
+        // A pending change of another day must not be replaced by this one -> send it first
+        if(pendingSnapshot && pendingSnapshot.date !== day.date){
+            void flushPendingUpdate();
+        }
+        
         // Take a snapshot, so later changes on the UI object can't corrupt a queued update
         pendingSnapshot = day.toBackendModel();
         
@@ -150,8 +167,18 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         if(!snapshot){ return updateChain; }
         pendingSnapshot = null;
         
-        runningUpdateCount++;
-        updateChain = updateChain.then(() => sendUpdate(snapshot));
+        unfinishedUpdateCount++;
+        if(unfinishedUpdateCount === 1){
+            // No other update running -> start the request synchronously
+            // (important on page unload, where queued promise callbacks won't run anymore)
+            updateChain = sendUpdate(snapshot);
+        } else {
+            queuedUpdateCount++;
+            updateChain = updateChain.then(() => {
+                queuedUpdateCount--;
+                return sendUpdate(snapshot);
+            });
+        }
         return updateChain;
     }
     
@@ -159,7 +186,7 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
      * True, if there is a pending update or an update is currently being sent to the backend.
      */
     function hasUnsavedChanges(): boolean{
-        return !!pendingSnapshot || runningUpdateCount > 0;
+        return !!pendingSnapshot || unfinishedUpdateCount > 0;
     }
     
     async function sendUpdate(snapshot: TimeTrackingDay): Promise<void>{
@@ -173,7 +200,7 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
                 life: 3000
             });
         } finally {
-            runningUpdateCount--;
+            unfinishedUpdateCount--;
         }
     }
     
@@ -189,18 +216,20 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     }
     
     // Flush pending updates when the user leaves / closes the page
-    if(typeof window !== 'undefined'){
-        window.addEventListener('pagehide', () => { void flushPendingUpdate(); });
-        window.addEventListener('beforeunload', (event) => {
-            if(!hasUnsavedChanges()){ return; }
-            void flushPendingUpdate();
-            event.preventDefault();
-        });
+    function onPageHide(){
+        void flushPendingUpdate();
     }
-    if(typeof document !== 'undefined'){
-        document.addEventListener('visibilitychange', () => {
-            if(document.visibilityState === 'hidden'){ void flushPendingUpdate(); }
-        });
+    function onBeforeUnload(event: BeforeUnloadEvent){
+        void flushPendingUpdate();
+        
+        // Requests already started are completed by the browser (keepalive). Only updates queued
+        // behind another one can't be sent anymore -> let the user confirm leaving the page
+        if(queuedUpdateCount > 0){
+            event.preventDefault();
+        }
+    }
+    function onVisibilityChange(){
+        if(document.visibilityState === 'hidden'){ void flushPendingUpdate(); }
     }
     
     function isDayValid(day: UiTimeTrackingDay): Boolean{
@@ -480,6 +509,9 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         const weekFetchId = ++lastWeekFetchId;
         isLoading.value = true;
         try{
+            // Send pending changes first, so the backend returns the latest state
+            await flushPendingUpdate();
+            
             const fetchedWeek = await fetchWeekFunction();
             if(weekFetchId !== lastWeekFetchId){ return; }
             
