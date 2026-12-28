@@ -188,3 +188,11 @@ least ~3-4 s.
   exists today and is not made worse by throttling.
 - The `canCurrentTopicBeInvoiced` watch that zeroes `effortBilled` also mutates the
   selected day and is therefore throttled as well (consistent with decision 1).
+
+## Implementation notes (deviations from the plan)
+
+- The 5-second cap is a second timer (`maxWaitTimer`, started with the first change of a burst) instead of
+  `Date.now()` arithmetic. Reason: the UI tests freeze `Date.now()` via `page.Clock.SetFixedTimeAsync`, so
+  timestamps would never advance there. The behavior is the same: a change at 4.9 s still fires at 5.0 s.
+- Playwright flush tests pause the browser timers (`page.Clock.PauseAtAsync`), so the debounce cannot fire
+  and only the flush can have sent the update. The debounce test drives the clock with `RunForAsync`.

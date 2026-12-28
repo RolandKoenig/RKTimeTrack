@@ -2,6 +2,7 @@
 import {defineStore} from 'pinia'
 import {
     TimeTrackClient,
+    TimeTrackingDay,
     TimeTrackingDayType, 
     TimeTrackingEntryType,
     TimeTrackingWeek,
@@ -15,6 +16,9 @@ import {UiTimeTrackingDay} from "@/stores/models/ui-time-tracking-day";
 import {UiTimeTrackingEntry} from "@/stores/models/ui-time-tracking-entry";
 import {useToast} from 'primevue/usetoast';
 
+export const UPDATE_DEBOUNCE_MILLISECONDS = 1000;
+export const UPDATE_MAX_WAIT_MILLISECONDS = 5000;
+
 export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     const timeTrackClient = inject<TimeTrackClient>("TimeTrackClient")!;
     
@@ -24,6 +28,13 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     let lastWeekFetchId = 0;
     let yearRangePromise: Promise<TimeTrackingYearRange> | null = null;
     const maxWeekNumberPromises = new Map<number, Promise<number>>();
+    
+    // State for throttled updates to the backend
+    let pendingSnapshot: TimeTrackingDay | null = null;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
+    let updateChain: Promise<void> = Promise.resolve();
+    let runningUpdateCount = 0;
     
     const currentWeek: Ref<UiTimeTrackingWeek | null> = ref(null);
     const selectedDay: Ref<UiTimeTrackingDay | null> = ref(null);
@@ -92,7 +103,7 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
             }
         });
     
-    // Save changes directly
+    // Save changes throttled (see flushPendingUpdate)
     watch(
         selectedDay,
         (newValue, oldValue) =>{
@@ -100,19 +111,97 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
             if(newValue !== oldValue){ return; } // <-- We don't want to react, when user is just selecting another day
             if(!isDayValid(oldValue)){ return; }
             
-            // TODO: async handling of updates
-            timeTrackClient.updateDay(new UpdateDay_Request(oldValue.toBackendModel()))
-                .catch(() =>{
-                    toast.add({
-                        severity: 'error',
-                        summary: 'Communication Error',
-                        detail: 'Unable to send data to backend!',
-                        life: 3000
-                    });
-                });
+            scheduleUpdate(oldValue);
         }, {
             deep: true
         });
+    
+    /**
+     * Schedules an update of the given day. The update is sent UPDATE_DEBOUNCE_MILLISECONDS after the last change,
+     * but at most UPDATE_MAX_WAIT_MILLISECONDS after the first change of the current burst of changes.
+     */
+    function scheduleUpdate(day: UiTimeTrackingDay){
+        // Take a snapshot, so later changes on the UI object can't corrupt a queued update
+        pendingSnapshot = day.toBackendModel();
+        
+        // Start of a new burst of changes -> start max wait timer
+        if(!maxWaitTimer){
+            maxWaitTimer = setTimeout(
+                () => { void flushPendingUpdate(); },
+                UPDATE_MAX_WAIT_MILLISECONDS);
+        }
+        
+        // Restart debounce timer
+        if(debounceTimer){ clearTimeout(debounceTimer); }
+        debounceTimer = setTimeout(
+            () => { void flushPendingUpdate(); },
+            UPDATE_DEBOUNCE_MILLISECONDS);
+    }
+    
+    /**
+     * Sends a pending update to the backend immediately. Updates are serialized, so the backend
+     * always ends up with the latest state. The returned promise resolves after the update is sent
+     * (and all updates queued before). It never rejects.
+     */
+    function flushPendingUpdate(): Promise<void>{
+        clearUpdateTimers();
+        
+        const snapshot = pendingSnapshot;
+        if(!snapshot){ return updateChain; }
+        pendingSnapshot = null;
+        
+        runningUpdateCount++;
+        updateChain = updateChain.then(() => sendUpdate(snapshot));
+        return updateChain;
+    }
+    
+    /**
+     * True, if there is a pending update or an update is currently being sent to the backend.
+     */
+    function hasUnsavedChanges(): boolean{
+        return !!pendingSnapshot || runningUpdateCount > 0;
+    }
+    
+    async function sendUpdate(snapshot: TimeTrackingDay): Promise<void>{
+        try{
+            await timeTrackClient.updateDay(new UpdateDay_Request(snapshot));
+        } catch {
+            toast.add({
+                severity: 'error',
+                summary: 'Communication Error',
+                detail: 'Unable to send data to backend!',
+                life: 3000
+            });
+        } finally {
+            runningUpdateCount--;
+        }
+    }
+    
+    function clearUpdateTimers(){
+        if(debounceTimer){
+            clearTimeout(debounceTimer);
+            debounceTimer = null;
+        }
+        if(maxWaitTimer){
+            clearTimeout(maxWaitTimer);
+            maxWaitTimer = null;
+        }
+    }
+    
+    // Flush pending updates when the user leaves / closes the page
+    if(typeof window !== 'undefined'){
+        window.addEventListener('pagehide', () => { void flushPendingUpdate(); });
+        window.addEventListener('beforeunload', (event) => {
+            if(!hasUnsavedChanges()){ return; }
+            void flushPendingUpdate();
+            event.preventDefault();
+        });
+    }
+    if(typeof document !== 'undefined'){
+        document.addEventListener('visibilitychange', () => {
+            if(document.visibilityState === 'hidden'){ void flushPendingUpdate(); }
+        });
+    }
     
     function isDayValid(day: UiTimeTrackingDay): Boolean{
         if(!day){ return false; }
@@ -137,36 +226,43 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
     }
     
     function selectMonday(){
+        void flushPendingUpdate();
         selectedDay.value = currentWeek.value?.monday ?? null;
         selectedEntry.value = null;
     }
 
     function selectTuesday(){
+        void flushPendingUpdate();
         selectedDay.value = currentWeek.value?.tuesday ?? null;
         selectedEntry.value = null;
     }
 
     function selectWednesday(){
+        void flushPendingUpdate();
         selectedDay.value = currentWeek.value?.wednesday ?? null;
         selectedEntry.value = null;
     }
 
     function selectThursday(){
+        void flushPendingUpdate();
         selectedDay.value = currentWeek.value?.thursday ?? null;
         selectedEntry.value = null;
     }
 
     function selectFriday(){
+        void flushPendingUpdate();
         selectedDay.value = currentWeek.value?.friday ?? null;
         selectedEntry.value = null;
     }
 
     function selectSaturday(){
+        void flushPendingUpdate();
         selectedDay.value = currentWeek.value?.saturday ?? null;
         selectedEntry.value = null;
     }
 
     function selectSunday(){
+        void flushPendingUpdate();
         selectedDay.value = currentWeek.value?.sunday ?? null;
         selectedEntry.value = null;
     }
@@ -414,6 +510,7 @@ export const useTimeTrackingStore = defineStore('timeTrackingStore', () =>{
         fetchCurrentWeek, fetchWeek, resolveValidWeek, getWeekBeforeThisWeek, getWeekAfterThisWeek,
         availableTopicCategories, availableTopicNames, canCurrentTopicBeInvoiced,selectedEntryCategoryChanged,
         addNewEntry, copySelectedEntry, deleteSelectedEntry, copyEffortToEffortBilled,
-        applyNewEntryCollection
+        applyNewEntryCollection,
+        flushPendingUpdate, hasUnsavedChanges
     }
 });

@@ -38,7 +38,10 @@ const app = createApp(App)
 // Configure App
 app.use(createPinia())
 app.use(ToastService);
-app.provide("TimeTrackClient", new TimeTrackClient());
+app.provide("TimeTrackClient", new TimeTrackClient(undefined, {
+    // keepalive: Lets the browser complete pending requests while the page unloads (e.g. pending updates)
+    fetch: (url: RequestInfo, init?: RequestInit) => window.fetch(url, { ...init, keepalive: true })
+}));
 app.use(router)
 
 // Configure theme
