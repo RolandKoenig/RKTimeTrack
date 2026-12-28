@@ -38,7 +38,13 @@ const app = createApp(App)
 // Configure App
 app.use(createPinia())
 app.use(ToastService);
-app.provide("TimeTrackClient", new TimeTrackClient());
+app.provide("TimeTrackClient", new TimeTrackClient(undefined, {
+    fetch: (url: RequestInfo, init?: RequestInit) => {
+        // keepalive: Lets the browser complete updates of a day while the page unloads.
+        const isDayUpdate = init?.method === "POST" && url.toString().endsWith("/api/ui/day");
+        return window.fetch(url, isDayUpdate ? { ...init, keepalive: true } : init);
+    }
+}));
 app.use(router)
 
 // Configure theme

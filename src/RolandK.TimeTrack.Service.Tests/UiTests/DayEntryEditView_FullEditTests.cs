@@ -73,7 +73,7 @@ public class DayEntryEditView_FullEditTests
                 Assert.Equal(0.25, dayToCheck.Entries[0].EffortInHours.Hours, precision: 10);
                 Assert.Equal("Test-Description", dayToCheck.Entries[0].Description);
             }, 
-            times: 200,
+            times: 400,
             delay: TimeSpan.FromMilliseconds(10));
     }
     
@@ -132,7 +132,7 @@ public class DayEntryEditView_FullEditTests
                 Assert.Equal(0.95, dayToCheck.Entries[0].BillingMultiplier.Multiplier, precision: 10);
                 Assert.Equal("Test-Description", dayToCheck.Entries[0].Description);
             }, 
-            times: 200,
+            times: 400,
             delay: TimeSpan.FromMilliseconds(10));
     }
     
@@ -187,7 +187,7 @@ public class DayEntryEditView_FullEditTests
                 Assert.Equal(1, dayToCheck.Entries[0].BillingMultiplier.Multiplier, precision: 10);
                 Assert.Equal("Test-Description", dayToCheck.Entries[0].Description);
             }, 
-            times: 200,
+            times: 400,
             delay: TimeSpan.FromMilliseconds(10));
     }
 
