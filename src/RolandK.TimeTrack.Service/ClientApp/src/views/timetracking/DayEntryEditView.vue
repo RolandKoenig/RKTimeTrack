@@ -2,9 +2,10 @@
   import {useTimeTrackingStore} from "@/stores/time-tracking-store";
   import {required, minValue} from "@vuelidate/validators";
   import {useVuelidate} from "@vuelidate/core";
-  import {computed} from "vue";
+  import {computed, ref, watch} from "vue";
   import IconCopyRight from "@/components/icons/IconCopyRight.vue";
   import SearchOldEntriesButton from "@/views/timetracking/SearchOldEntriesButton.vue";
+  import DictateDescriptionButton from "@/views/timetracking/DictateDescriptionButton.vue";
   
   const timeTrackingStore = useTimeTrackingStore();
   
@@ -61,6 +62,28 @@
     if(!timeTrackingStore.selectedEntry){ return; }
     timeTrackingStore.selectedEntry.description = description;
   }
+
+  // Dictation of the description
+  const dictationInterimText = ref("");
+  const dictationErrorMessage = ref("");
+
+  function descriptionDictated(text: string){
+    if(!timeTrackingStore.selectedEntry){ return; }
+
+    const currentDescription = timeTrackingStore.selectedEntry.description ?? "";
+    if(!currentDescription.trim()){
+      timeTrackingStore.selectedEntry.description = text;
+    } else if(/\s$/.test(currentDescription)){
+      timeTrackingStore.selectedEntry.description = currentDescription + text;
+    } else {
+      timeTrackingStore.selectedEntry.description = `${currentDescription} ${text}`;
+    }
+  }
+
+  watch(() => timeTrackingStore.selectedEntry?.id, () => {
+    dictationInterimText.value = "";
+    dictationErrorMessage.value = "";
+  });
 </script>
 
 <template>
@@ -165,13 +188,24 @@
       <div class="col-12 mb-3">
         <div class="editor-and-button-container">
           <label for="current-row-description" class="form-label">Description</label>
-          <SearchOldEntriesButton class="align-self-end"
-                                  @description-selected="descriptionSelected"/>
+          <div class="align-self-end">
+            <DictateDescriptionButton :key="timeTrackingStore.selectedEntry.id"
+                                      @description-dictated="descriptionDictated"
+                                      @interim-text-changed="(text) => dictationInterimText = text"
+                                      @error-occurred="(message) => dictationErrorMessage = message"/>
+            <SearchOldEntriesButton @description-selected="descriptionSelected"/>
+          </div>
         </div>
         <Textarea id="current-row-description"
                   v-model.lazy="timeTrackingStore.selectedEntry.description"
                   rows="6"
                   :invalid="v$.selectedEntry.description.$invalid"/>
+        <div v-if="dictationInterimText"
+             id="current-row-dictation-interim"
+             class="dictation-interim">{{ dictationInterimText }}</div>
+        <div v-if="dictationErrorMessage"
+             id="current-row-dictation-error"
+             class="error-msg">{{ dictationErrorMessage }}</div>
         <div v-for="error of v$.selectedEntry.description.$silentErrors" :key="error.$uid">
           <div class="error-msg">{{ error.$message }}</div>
         </div>
@@ -195,6 +229,11 @@
     width: 100%;
   }
   
+  div.dictation-interim{
+    color: var(--bs-secondary-color);
+    font-style: italic;
+  }
+
   div.error-msg{
     color: var(--bs-danger-text-emphasis);
   }

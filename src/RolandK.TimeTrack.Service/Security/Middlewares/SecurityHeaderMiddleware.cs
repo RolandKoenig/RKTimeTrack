@@ -24,7 +24,7 @@ public class SecurityHeaderMiddleware
             headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
             headers.TryAdd("Cross-Origin-Embedder-Policy", "require-corp");
             headers.TryAdd("Cross-Origin-Resource-Policy", "same-site");
-            headers.TryAdd("Permissions-Policy", "geolocation=(), camera=(), microphone=(), interest-cohort=()");
+            headers.TryAdd("Permissions-Policy", "geolocation=(), camera=(), microphone=(self), interest-cohort=()");
             headers.TryAdd("X-Robots-Tag", "noindex, nofollow");
         
             var nonce = nonceGenerator.GetNonceForCurrentScope();
