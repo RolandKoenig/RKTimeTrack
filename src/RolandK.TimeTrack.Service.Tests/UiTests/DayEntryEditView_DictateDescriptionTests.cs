@@ -85,7 +85,7 @@ public class DayEntryEditView_DictateDescriptionTests
         ArrangeTopics();
 
         // ###### Act
-        await using var playwright = await _server.StartPlaywrightSessionOnRootPageAsync(FAKE_SPEECH_RECOGNITION_SCRIPT);
+        await using var playwright = await _server.StartPlaywrightSessionOnPageAsync(string.Empty, initScript: FAKE_SPEECH_RECOGNITION_SCRIPT);
         var page = playwright.Page;
 
         await page.GetByText("New Entry").ClickAsync();
@@ -105,7 +105,7 @@ public class DayEntryEditView_DictateDescriptionTests
         ArrangeTopics();
 
         // ###### Act
-        await using var playwright = await _server.StartPlaywrightSessionOnRootPageAsync(FAKE_SPEECH_RECOGNITION_SCRIPT);
+        await using var playwright = await _server.StartPlaywrightSessionOnPageAsync(string.Empty, initScript: FAKE_SPEECH_RECOGNITION_SCRIPT);
         var page = playwright.Page;
 
         await page.GetByText("New Entry").ClickAsync();
@@ -127,7 +127,7 @@ public class DayEntryEditView_DictateDescriptionTests
         ArrangeTopics();
 
         // ###### Act
-        await using var playwright = await _server.StartPlaywrightSessionOnRootPageAsync(NO_SPEECH_RECOGNITION_SCRIPT);
+        await using var playwright = await _server.StartPlaywrightSessionOnPageAsync(string.Empty, initScript: NO_SPEECH_RECOGNITION_SCRIPT);
         var page = playwright.Page;
 
         await page.GetByText("New Entry").ClickAsync();

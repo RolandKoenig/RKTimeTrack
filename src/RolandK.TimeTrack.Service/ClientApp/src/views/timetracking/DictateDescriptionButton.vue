@@ -17,7 +17,7 @@
   }>()
 
   const {isSupported, isListening, recognition, error, start, stop} = useSpeechRecognition({
-    lang: navigator.language || "de-DE",
+    lang: navigator.language || "en-US",
     continuous: true,
     interimResults: true
   });

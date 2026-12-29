@@ -13,7 +13,7 @@ Chosen approach: the **browser's Web Speech API** (`SpeechRecognition`). It is f
    Update the assertion in `src/RolandK.TimeTrack.Service.Tests/IntegrationTests/SecurityHeaderTests.cs:172` to match.
 
 3. **New component** `ClientApp/src/views/timetracking/DictateDescriptionButton.vue`, built like `SearchOldEntriesButton.vue` (it emits an event and the parent sets the value):
-   - Use `useSpeechRecognition` from `@vueuse/core` (already a dependency), with `lang: navigator.language` (or 'de-DE'), `continuous: true` and `interimResults: true`.
+   - Use `useSpeechRecognition` from `@vueuse/core` (already a dependency), with `lang: navigator.language` (fallback 'en-US'), `continuous: true` and `interimResults: true`.
    - `isSupported === false` → do not render the button.
    - PrimeVue `Button`, icon toggles between microphone and stop, red/pulsing while `isListening`, `aria-label`/`title` "Dictate description".
    - Click → `start()` / `stop()`. On `isFinal`, emit `descriptionDictated(text)`.

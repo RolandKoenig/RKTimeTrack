@@ -65,9 +65,8 @@ public class WebHostServerFixture : IDisposable
     /// <summary>
     /// Open a Playwright session and navigate to root page.
     /// </summary>
-    /// <param name="initScript">Optional JavaScript which is executed before any script of the page.</param>
-    public Task<PlaywrightPageSession> StartPlaywrightSessionOnRootPageAsync(string? initScript = null)
-        => StartPlaywrightSessionOnPageAsync(string.Empty, initScript);
+    public Task<PlaywrightPageSession> StartPlaywrightSessionOnRootPageAsync()
+        => StartPlaywrightSessionOnPageAsync(string.Empty);
 
     /// <summary>
     /// Open a Playwright session and navigate to the given page (relative to the root page).
