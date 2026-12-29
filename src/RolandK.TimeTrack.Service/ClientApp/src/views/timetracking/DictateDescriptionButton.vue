@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import {onBeforeUnmount, watch} from "vue";
+  import {onBeforeUnmount, ref, watch} from "vue";
   import {useSpeechRecognition} from "@vueuse/core";
   import IconMicrophone from "@/components/icons/IconMicrophone.vue";
   import IconStop from "@/components/icons/IconStop.vue";
@@ -44,6 +44,12 @@
   }
   recognition?.addEventListener('result', onResult);
 
+  // vueuse sets isListening to false immediately on stop(), but the session only ends with the 'end' event.
+  // Starting again before that throws an InvalidStateError, so the button stays disabled until then.
+  const isStopping = ref(false);
+  function onEnd(){ isStopping.value = false; }
+  recognition?.addEventListener('end', onEnd);
+
   watch(isListening, (newValue) => {
     emit('listeningChanged', newValue);
     if(!newValue){ emit('interimTextChanged', ""); }
@@ -75,6 +81,7 @@
 
   function toggleDictation(){
     if(isListening.value){
+      isStopping.value = true;
       stop();
     } else {
       emit('errorOccurred', "");
@@ -84,6 +91,7 @@
 
   onBeforeUnmount(() => {
     recognition?.removeEventListener('result', onResult);
+    recognition?.removeEventListener('end', onEnd);
     stop();
   });
 </script>
@@ -97,6 +105,7 @@
           :aria-label="isListening ? 'Stop dictation' : 'Start dictation'"
           :title="isListening ? 'Stop dictation' : 'Start dictation'"
           :aria-pressed="isListening"
+          :disabled="isStopping"
           @click="toggleDictation">
     <IconStop v-if="isListening" size="small" />
     <IconMicrophone v-else size="small" />

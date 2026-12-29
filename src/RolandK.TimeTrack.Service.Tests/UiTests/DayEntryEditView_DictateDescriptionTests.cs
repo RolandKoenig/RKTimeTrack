@@ -46,7 +46,9 @@ public class DayEntryEditView_DictateDescriptionTests
             }
             stop() {
                 setTimeout(() => {
-                    if (this.onend) { this.onend(new Event('end')); }
+                    const event = new Event('end');
+                    this.dispatchEvent(event);
+                    if (this.onend) { this.onend(event); }
                 }, 10);
             }
             abort() { this.stop(); }
