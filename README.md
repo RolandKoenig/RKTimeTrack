@@ -3,8 +3,21 @@
 A time tracking tool based on Vue.js / ASP.NET Core. It is meant for my personal use as
 a freelance software architect and for some technology focused demos.
 
-## Data export
-Time tracking data is exported in JSON and Protocol Buffers formats.
+## Time Tracking
+ - Each day has a type, such as working day, holiday, public holiday, ill or training
+ - Each day contains any number of entries. An entry consists of
+   - a topic (category and name)
+   - the effort and the billed hours, both in steps of 0.25 hours
+   - an entry type (default, training or on-call)
+   - a description
+ - Entries can be copied, deleted and reordered using drag and drop
+ - Descriptions can be typed, taken over from older entries using the search tool, or dictated (if the browser supports speech recognition)
+ - Totals are shown for the week, and billed hours per project for the selected day
+ - Changes are saved automatically
+
+## Data Storage and Export
+Time tracking data is stored in a S3 file store, so no database is needed. After changes, the service
+automatically exports all data into another S3 file store for further processing in other tools.
 
 ## Screenshot
 ![RolandK TimeTrack](assets/screenshot_01.png)
