@@ -169,7 +169,7 @@ public class SecurityHeaderTests
         var permissionPolicy = response.Headers.GetValues("Permissions-Policy").FirstOrDefault();
         Assert.Contains("geolocation=()", permissionPolicy);
         Assert.Contains("camera=()", permissionPolicy);
-        Assert.Contains("microphone=()", permissionPolicy);
+        Assert.Contains("microphone=(self)", permissionPolicy);
         Assert.Contains("interest-cohort=()", permissionPolicy);
     }
     

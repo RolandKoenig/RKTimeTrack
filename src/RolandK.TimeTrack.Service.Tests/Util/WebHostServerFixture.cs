@@ -71,7 +71,9 @@ public class WebHostServerFixture : IDisposable
     /// <summary>
     /// Open a Playwright session and navigate to the given page (relative to the root page).
     /// </summary>
-    public async Task<PlaywrightPageSession> StartPlaywrightSessionOnPageAsync(string relativeUrl)
+    /// <param name="relativeUrl">The url to navigate to (relative to the root page).</param>
+    /// <param name="initScript">Optional JavaScript which is executed before any script of the page.</param>
+    public async Task<PlaywrightPageSession> StartPlaywrightSessionOnPageAsync(string relativeUrl, string? initScript = null)
     {
         _playwright ??= await Playwright.CreateAsync();
         _browser ??= await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions()
@@ -82,6 +84,10 @@ public class WebHostServerFixture : IDisposable
         
         var browserContext = await _browser.NewContextAsync();
         var page = await browserContext.NewPageAsync();
+        if (!string.IsNullOrEmpty(initScript))
+        {
+            await page.AddInitScriptAsync(initScript);
+        }
  
         // Set browser clock to backend clock
         await page.Clock.SetFixedTimeAsync(this.MockedStartTimestamp.UtcDateTime);
