@@ -216,6 +216,7 @@
       </div>
     </div>
   </form>
+  <span class="small">Dictation uses your browser's built-in speech recognition (Web Speech API). Depending on your browser, your voice may be sent to the browser vendor's servers (e.g. Google, Apple or Microsoft) for processing. TimeTrack only receives the resulting text.</span>
 </template>
 
 <style scoped>
