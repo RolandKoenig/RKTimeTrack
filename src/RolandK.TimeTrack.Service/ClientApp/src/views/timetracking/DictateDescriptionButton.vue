@@ -13,7 +13,8 @@
   const emit = defineEmits<{
     descriptionDictated: [text: string],
     interimTextChanged: [text: string],
-    errorOccurred: [message: string]
+    errorOccurred: [message: string],
+    listeningChanged: [isListening: boolean]
   }>()
 
   const {isSupported, isListening, recognition, error, start, stop} = useSpeechRecognition({
@@ -44,6 +45,7 @@
   recognition?.addEventListener('result', onResult);
 
   watch(isListening, (newValue) => {
+    emit('listeningChanged', newValue);
     if(!newValue){ emit('interimTextChanged', ""); }
   });
 

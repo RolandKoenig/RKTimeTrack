@@ -66,6 +66,7 @@
   // Dictation of the description
   const dictationInterimText = ref("");
   const dictationErrorMessage = ref("");
+  const isDictating = ref(false);
 
   function descriptionDictated(text: string){
     if(!timeTrackingStore.selectedEntry){ return; }
@@ -83,6 +84,7 @@
   watch(() => timeTrackingStore.selectedEntry?.id, () => {
     dictationInterimText.value = "";
     dictationErrorMessage.value = "";
+    isDictating.value = false;
   });
 </script>
 
@@ -192,13 +194,15 @@
             <DictateDescriptionButton :key="timeTrackingStore.selectedEntry.id"
                                       @description-dictated="descriptionDictated"
                                       @interim-text-changed="(text) => dictationInterimText = text"
-                                      @error-occurred="(message) => dictationErrorMessage = message"/>
+                                      @error-occurred="(message) => dictationErrorMessage = message"
+                                      @listening-changed="(listening) => isDictating = listening"/>
             <SearchOldEntriesButton @description-selected="descriptionSelected"/>
           </div>
         </div>
         <Textarea id="current-row-description"
                   v-model.lazy="timeTrackingStore.selectedEntry.description"
                   rows="6"
+                  :readonly="isDictating"
                   :invalid="v$.selectedEntry.description.$invalid"/>
         <div v-if="dictationInterimText"
              id="current-row-dictation-interim"

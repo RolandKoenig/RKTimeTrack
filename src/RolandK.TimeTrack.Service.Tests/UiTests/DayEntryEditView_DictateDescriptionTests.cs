@@ -121,6 +121,32 @@ public class DayEntryEditView_DictateDescriptionTests
     }
 
     [Fact]
+    public async Task Description_is_readonly_while_dictating()
+    {
+        // ##### Arrange
+        ArrangeTopics();
+
+        // ###### Act
+        await using var playwright = await _server.StartPlaywrightSessionOnPageAsync(string.Empty, initScript: FAKE_SPEECH_RECOGNITION_SCRIPT);
+        var page = playwright.Page;
+
+        await page.GetByText("New Entry").ClickAsync();
+        await SelectTopicAsync(page);
+
+        var descriptionTextArea = page.Locator("#current-row-description");
+        await Assertions.Expect(descriptionTextArea).ToBeEditableAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Start dictation" }).ClickAsync();
+
+        // ##### Assert
+        await Assertions.Expect(descriptionTextArea).Not.ToBeEditableAsync();
+        await Assertions.Expect(descriptionTextArea).ToHaveValueAsync("Test text");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Stop dictation" }).ClickAsync();
+        await Assertions.Expect(descriptionTextArea).ToBeEditableAsync();
+    }
+
+    [Fact]
     public async Task Dictate_button_hidden_when_speech_recognition_not_supported()
     {
         // ##### Arrange
