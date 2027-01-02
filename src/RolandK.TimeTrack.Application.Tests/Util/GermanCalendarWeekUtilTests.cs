@@ -6,22 +6,27 @@ namespace RolandK.TimeTrack.Application.Tests.Util;
 public class GermanCalendarWeekUtilTests
 {
     [Theory]
-    [InlineData(2024, 1, 1, 1, false)]
-    [InlineData(2024, 12, 29, 52, false)]
-    [InlineData(2024, 12, 30, 1, true)]
-    [InlineData(2024, 12, 31, 1, true)]
-    [InlineData(2025, 1, 1, 1, false)]
-    public void GetCalendarWeek(int year, int month, int day, int expectedWeek, bool expectInNextYear)
+    [InlineData(2022, 1, 1, 52, 2021)]
+    [InlineData(2024, 1, 1, 1, 2024)]
+    [InlineData(2024, 12, 29, 52, 2024)]
+    [InlineData(2024, 12, 30, 1, 2025)]
+    [InlineData(2024, 12, 31, 1, 2025)]
+    [InlineData(2025, 1, 1, 1, 2025)]
+    [InlineData(2026, 12, 31, 53, 2026)]
+    [InlineData(2027, 1, 1, 53, 2026)]
+    [InlineData(2027, 1, 3, 53, 2026)]
+    [InlineData(2027, 1, 4, 1, 2027)]
+    public void GetCalendarWeek(int year, int month, int day, int expectedWeek, int expectedCalendarWeekYear)
     {
         // Arrange
         var date = new DateOnly(year, month, day);
 
         // Act
-        var actualWeek = GermanCalendarWeekUtil.GetCalendarWeek(date, out var nextYear);
+        var actualWeek = GermanCalendarWeekUtil.GetCalendarWeek(date, out var actualCalendarWeekYear);
 
         // Assert
         Assert.Equal(expectedWeek, actualWeek);
-        Assert.Equal(expectInNextYear, nextYear);
+        Assert.Equal(expectedCalendarWeekYear, actualCalendarWeekYear);
     }
 
     [Fact]
@@ -37,6 +42,24 @@ public class GermanCalendarWeekUtilTests
         {
             var currentCalendarWeek = GermanCalendarWeekUtil.GetCalendarWeek(currentDate, out var _);
             Assert.InRange(currentCalendarWeek, 1, 53);
+            currentDate = currentDate.AddDays(1);
+        }
+    }
+
+    [Fact]
+    public void GetCalendarWeek_WeekAlwaysContainsGivenDate()
+    {
+        // Arrange
+        var startDate = new DateOnly(2000, 1, 1);
+        var endDate = new DateOnly(2099, 12, 31);
+
+        // Act & Assert
+        var currentDate = startDate;
+        while (currentDate <= endDate)
+        {
+            var calendarWeek = GermanCalendarWeekUtil.GetCalendarWeek(currentDate, out var calendarWeekYear);
+            var monday = GermanCalendarWeekUtil.GetDateOfMonday(calendarWeekYear, calendarWeek);
+            Assert.InRange(currentDate, monday, monday.AddDays(6));
             currentDate = currentDate.AddDays(1);
         }
     }

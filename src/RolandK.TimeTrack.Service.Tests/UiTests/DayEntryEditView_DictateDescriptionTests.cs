@@ -206,14 +206,9 @@ public class DayEntryEditView_DictateDescriptionTests
     {
         var repository = _server.Services.GetRequiredService<ITimeTrackingRepository>();
 
-        var year = _server.MockedStartTimestamp.Year;
         var week = GermanCalendarWeekUtil.GetCalendarWeek(
             DateOnly.FromDateTime(date.DateTime),
-            out var nextYear);
-        if (nextYear)
-        {
-            year++;
-        }
+            out var year);
 
         return await repository.GetWeekAsync(year, week, cancellationToken);
     }

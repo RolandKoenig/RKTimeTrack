@@ -32,6 +32,9 @@ public class WeekApiTests
     [InlineData(2024, 12, 31)]
     [InlineData(2025, 1, 1)]
     [InlineData(2025, 6, 1)]
+    [InlineData(2027, 1, 1)]
+    [InlineData(2027, 1, 3)]
+    [InlineData(2027, 1, 4)]
     public async Task GetCurrentWeek_WhichWasNeverAccessedBefore(int year, int month, int day)
     {
         // Arrange
