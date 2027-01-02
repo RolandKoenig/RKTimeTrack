@@ -90,7 +90,7 @@ public class WebHostServerFixture : IDisposable
         }
  
         // Set browser clock to backend clock
-        await page.Clock.SetFixedTimeAsync(this.MockedStartTimestamp.UtcDateTime);
+        await page.Clock.SetFixedTimeAsync(this.TimeProviderMock.GetUtcNow().UtcDateTime);
         await page.GotoAsync(new Uri(this.RootUri, relativeUrl).AbsoluteUri);
         
         return new PlaywrightPageSession(browserContext, page);

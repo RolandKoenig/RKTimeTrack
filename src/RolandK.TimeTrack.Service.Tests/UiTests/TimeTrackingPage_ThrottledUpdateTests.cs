@@ -285,9 +285,7 @@ public class TimeTrackingPage_ThrottledUpdateTests
     {
         var repository = _server.Services.GetRequiredService<ITimeTrackingRepository>();
         
-        var year = date.Year;
-        var weekNumber = GermanCalendarWeekUtil.GetCalendarWeek(date, out var nextYear);
-        if (nextYear) { year++; }
+        var weekNumber = GermanCalendarWeekUtil.GetCalendarWeek(date, out var year);
         
         var week = await repository.GetWeekAsync(year, weekNumber, CancellationToken.None);
         return week.GetAllDays().First(x => x.Date == date);

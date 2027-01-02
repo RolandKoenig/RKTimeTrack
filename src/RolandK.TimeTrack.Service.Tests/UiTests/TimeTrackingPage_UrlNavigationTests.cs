@@ -37,6 +37,42 @@ public class TimeTrackingPage_UrlNavigationTests
     }
 
     [Theory]
+    [InlineData(2024, 12, 30, 2025, 1)]
+    [InlineData(2026, 12, 31, 2026, 53)]
+    [InlineData(2027, 1, 1, 2026, 53)]
+    [InlineData(2027, 1, 3, 2026, 53)]
+    [InlineData(2027, 1, 4, 2027, 1)]
+    public async Task Root_page_shows_current_week_at_turn_of_the_year(
+        int year, int month, int day, int expectedYear, int expectedWeek)
+    {
+        // Arrange
+        _server.TimeProviderMock.Reset(new DateTimeOffset(year, month, day, 11, 0, 0, TimeSpan.FromHours(1)));
+
+        // Act
+        await using var playwrightSession = await _server.StartPlaywrightSessionOnRootPageAsync();
+
+        // Assert
+        await ExpectWeekHeadingAsync(playwrightSession, expectedYear, expectedWeek);
+    }
+
+    [Fact]
+    public async Task Root_page_selects_current_day_in_last_week_of_previous_year()
+    {
+        // Arrange
+        _server.TimeProviderMock.Reset(new DateTimeOffset(2027, 1, 2, 11, 0, 0, TimeSpan.FromHours(1)));
+
+        // Act
+        await using var playwrightSession = await _server.StartPlaywrightSessionOnRootPageAsync();
+
+        // Assert (search for the heading only, because the footer contains dates too)
+        await playwrightSession
+            .Expect(playwrightSession.Page.GetByRole(
+                AriaRole.Heading,
+                new PageGetByRoleOptions() { Name = "2027-01-02 (Saturday)", Exact = true }))
+            .ToBeVisibleAsync();
+    }
+
+    [Theory]
     [InlineData(2022, 1)]
     [InlineData(2023, 10)]
     [InlineData(2024, 52)]

@@ -14,8 +14,6 @@ public class GetWeek_UseCases(ITimeTrackingRepository timeTrackingRepository, Ti
     {
         GetCurrentWeek(out var year, out var weekNumber);
         
-        CorrectLastWeekOfTheYear(ref year, ref weekNumber);
-        
         return await timeTrackingRepository.GetWeekAsync(year, weekNumber, cancellationToken);
     }
     
@@ -40,8 +38,7 @@ public class GetWeek_UseCases(ITimeTrackingRepository timeTrackingRepository, Ti
         var now = timeProvider.GetUtcNow();
         weekNumber = GermanCalendarWeekUtil.GetCalendarWeek(
             DateOnly.FromDateTime(now.DateTime),
-            out var nextYear);
-        year = nextYear ? now.Year + 1 : now.Year;
+            out year);
     }
 
     /// <summary>
